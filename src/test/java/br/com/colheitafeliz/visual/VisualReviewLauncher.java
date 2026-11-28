@@ -130,10 +130,11 @@ public final class VisualReviewLauncher {
          * mesmo tempo, e pronto. As pragas pausam o crescimento; a seca só o reduz à metade.
          */
         private static GameState buildProtected(CropCatalog catalog) {
-            var clock=new ManualClock();var game=new GameState(clock::instant,clock,catalog,bound->99);
+            var clock=new ManualClock();var game=new GameState(clock::instant,clock,catalog,bound->bound-1);
             while(game.progress().level()<60)game.progress().award(game.progress().xpToNext());
             game.wallet().credit(1_000_000);
-            for(var type:game.animalTypes())if(type.kind()==br.com.colheitafeliz.domain.animal.AnimalType.Kind.PROTECTOR)game.buyAnimal(type);
+            game.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN,new java.math.BigDecimal("1000"));
+            for(var type:game.animalTypes())if(type.kind()==br.com.colheitafeliz.domain.animal.AnimalType.Kind.PROTECTOR)game.buyAnimal(type,br.com.colheitafeliz.domain.economy.Currency.GREEN);
             var tile=game.farm().tile(0,0);tile.plow();tile.plant(catalog.get("nabo"),clock.instant());
             return game;
         }
@@ -251,7 +252,9 @@ public final class VisualReviewLauncher {
                         : type.kind() != br.com.colheitafeliz.domain.animal.AnimalType.Kind.GROWING ? 0 : switch (stage) {
                     case BABY -> 0; case YOUNG -> type.babySeconds() * 1000; case ADULT -> type.requiredMillis();
                 };
-                var origin = new br.com.colheitafeliz.domain.inventory.ItemLot(type.id(), br.com.colheitafeliz.domain.economy.Currency.GOLD, type.prices().get(br.com.colheitafeliz.domain.economy.Currency.GOLD), 1, false);
+                var currency = type.kind() == br.com.colheitafeliz.domain.animal.AnimalType.Kind.PROTECTOR
+                        ? br.com.colheitafeliz.domain.economy.Currency.GREEN : br.com.colheitafeliz.domain.economy.Currency.GOLD;
+                var origin = new br.com.colheitafeliz.domain.inventory.ItemLot(type.id(), currency, type.prices().get(currency), 1, false);
                 boolean hungry = type.id().equals("abelha") || type.id().equals("cachorro-mastiff");
                 Instant anchor = hungry ? game.now().minus(type.foodDuration()) : game.now();
                 Instant acquisition = expired ? real.instant().minus(java.time.Duration.ofDays(30)) : real.instant();

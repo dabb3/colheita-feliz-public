@@ -61,7 +61,7 @@ class AwayReportsTest {
     @Test void feedPendingUsesBothFeedStocks() {
         var dog = game.animalTypes().stream().filter(t -> t.kind() == AnimalType.Kind.PROTECTOR).findFirst().orElseThrow();
         var at = ago(8 * 3600);
-        game.barn().add(Animal.acquire(dog, new ItemLot(dog.id(), Currency.GOLD, dog.prices().get(Currency.GOLD), 1, false), at, at));
+        game.barn().add(Animal.acquire(dog, new ItemLot(dog.id(), Currency.GREEN, dog.prices().get(Currency.GREEN), 1, false), at, at));
         game.inventory().addFeed("growth", 2); game.inventory().addFeed("producer", 2);
         var feed = AwayReports.build(game, AwayLedger.empty(ago(3 * 3600)), clock.instant()).getAsJsonArray("pending").get(0).getAsJsonObject();
         assertEquals("FEED", feed.get("kind").getAsString());
@@ -156,7 +156,7 @@ class AwayReportsTest {
     @Test void oldHungryProtectorStillShowsWithNews() {
         var dog = game.animalTypes().stream().filter(t -> t.kind() == AnimalType.Kind.PROTECTOR).findFirst().orElseThrow();
         var at = ago(30 * 3600);
-        game.barn().add(Animal.acquire(dog, new ItemLot(dog.id(), Currency.GOLD, dog.prices().get(Currency.GOLD), 1, false), at, at));
+        game.barn().add(Animal.acquire(dog, new ItemLot(dog.id(), Currency.GREEN, dog.prices().get(Currency.GREEN), 1, false), at, at));
         matured(0, ago(3600));
         var report = AwayReports.build(game, AwayLedger.empty(ago(3 * 3600)), clock.instant());
         assertTrue(report.getAsJsonArray("pending").asList().stream().anyMatch(p -> p.getAsJsonObject().get("kind").getAsString().equals("FEED")));

@@ -17,8 +17,9 @@ class ProtectionSelectionTest {
     private void affordAnimals() {
         while (owner.progress().level() < 60) owner.progress().award(owner.progress().xpToNext());
         owner.wallet().credit(1_000_000);
+        owner.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("1000"));
     }
-    private void buy(String id) { assertTrue(owner.buyAnimal(owner.animalType(id)).success()); }
+    private void buy(String id) { assertTrue(owner.buyAnimal(owner.animalType(id), br.com.colheitafeliz.domain.economy.Currency.GREEN).success()); }
 
     @Test void selectionIsStableAcrossCallsSnapshotsRestoreAndFailedVisits() {
         affordAnimals(); buy("cachorro-robo");

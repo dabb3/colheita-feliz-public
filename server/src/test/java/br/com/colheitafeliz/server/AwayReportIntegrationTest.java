@@ -52,7 +52,7 @@ class AwayReportIntegrationTest {
             tile.restore(TileState.READY, crop, PestState.NONE, null, 0, null, null, false, tile.harvestRevision() + 1);
             game.barn().restore(List.of());
             if (guarded) game.animalTypes().stream().filter(t -> t.kind() == AnimalType.Kind.PROTECTOR).limit(5).forEach(t ->
-                    game.barn().add(Animal.acquire(t, new ItemLot(t.id(), Currency.GOLD, t.prices().get(Currency.GOLD), 1, false), at, clock.instant())));
+                    game.barn().add(Animal.acquire(t, new ItemLot(t.id(), Currency.GREEN, t.prices().get(Currency.GREEN), 1, false), at, clock.instant())));
         });
     }
     private com.google.gson.JsonObject steal() {

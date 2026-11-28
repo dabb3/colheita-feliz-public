@@ -13,9 +13,9 @@ Esta é a fonte normativa dos valores e das regras desejadas. `docs/regras-de-ne
 
 ## 2. Sementes e plantas: tabela consolidada
 
-O preço de compra é por semente. A Loja vende sementes e fertilizantes de 1 a 99 unidades por compra: o total é o preço unitário vezes a quantidade, debitado de uma vez na moeda escolhida, e a compra inteira é recusada quando falta saldo, nível, VIP ou espaço no estoque. A receita v1 é o retorno do ciclo completo, repartido entre as temporadas na moeda da aquisição. Cada produto preserva o custo da semente e sua própria temporada. Todas as culturas rendem uma unidade por terreno em cada temporada. As sementes VIP exigem cartão VIP ativo para compra, plantio e venda dos produtos, conforme as seções 7 e 9.2.
+O preço de compra é por semente. A Loja vende sementes e fertilizantes de 1 a 99 unidades por compra: o total é o preço unitário vezes a quantidade, debitado de uma vez na moeda escolhida, e a compra inteira é recusada quando falta saldo, nível, VIP ou espaço no estoque. A receita v1 é o retorno do ciclo completo, repartido entre as temporadas na moeda da aquisição. Cada produto preserva o custo da semente e sua própria temporada. Todas as culturas rendem uma unidade por terreno em cada temporada. As sementes VIP exigem cartão VIP ativo para compra e plantio; a venda dos produtos é permitida com ou sem VIP, conforme as seções 7 e 9.2.
 
-Desde o balanceamento v1 de 2026-11-05, a coluna de venda mostra os valores exatos por temporada, na ordem das colheitas. Para culturas comuns, VIP ativo na venda acrescenta somente a parcela proporcional de 10% do custo da semente, dividida entre todas as temporadas. Culturas exclusivas VIP exigem VIP ativo na venda e recebem apenas o valor da tabela, sem bônus adicional. As plantas e os produtos anteriores conservam a regra v0, conforme a seção 6.3.
+Desde o balanceamento v1 de 2026-11-05, a coluna de venda mostra os valores exatos por temporada, na ordem das colheitas. Para culturas comuns, VIP ativo na venda acrescenta somente a parcela proporcional de 10% do custo da semente, dividida entre todas as temporadas. Produtos de culturas exclusivas VIP podem ser vendidos com ou sem VIP e recebem apenas o valor da tabela, sem bônus adicional. As plantas e os produtos anteriores conservam a regra v0, conforme a seção 6.3.
 
 Os tempos são as durações nominais de crescimento do estágio 1 ao 5, sujeitos à rega e às pausas por pragas e insetos. O total de temporadas inclui a primeira colheita. A sequência de XP corresponde às colheitas da primeira até a última temporada, calculada conforme a seção 3.1.
 
@@ -49,12 +49,12 @@ Os tempos são as durações nominais de crescimento do estágio 1 ao 5, sujeito
 | Cacau | Comum | 55 | 8.500 ouro | 4.634,5 → 4.634,5 → 4.634,5 → 4.634,5 ouro | 4.847,0 → 4.847,0 → 4.847,0 → 4.847,0 ouro | 86 h | 51 h | 4 | 1 | 129 → 64,5 → 32,25 → 16,125 | Sim |
 | Goiaba | Comum | 57 | 15.000 ouro | 6.751,5 → 6.751,5 → 6.751,5 → 6.751,5 ouro | 7.126,5 → 7.126,5 → 7.126,5 → 7.126,5 ouro | 96 h | 60 h | 4 | 1 | 144 → 72 → 36 → 18 | Sim |
 | Caviar | Comum | 60 | 25.000 ouro | 9.536,0 → 9.536,0 → 9.536,0 → 9.536,0 → 9.536,0 ouro | 10.036,0 → 10.036,0 → 10.036,0 → 10.036,0 → 10.036,0 ouro | 168 h | 84 h | 5 | 1 | 252 → 126 → 63 → 31,5 → 15,75 | Sim |
-| Batata-doce | VIP | 10 | 4 verdes | Bloqueada sem VIP | 2,5 → 2,5 verdes | 12 h | 6 h | 2 | 1 | 18 → 9 | Sim |
-| Amendoim | VIP | 20 | 8 verdes | Bloqueada sem VIP | 3,6 → 3,6 → 3,6 verdes | 24 h | 12 h | 3 | 1 | 36 → 18 → 9 | Sim |
-| Limão | VIP | 30 | 12 verdes | Bloqueada sem VIP | 4,4 → 4,4 → 4,3 → 4,3 verdes | 36 h | 18 h | 4 | 1 | 54 → 27 → 13,5 → 6,75 | Sim |
-| Noz | VIP | 40 | 16 verdes | Bloqueada sem VIP | 5,0 → 5,0 → 5,0 → 4,9 → 4,9 verdes | 48 h | 24 h | 5 | 1 | 72 → 36 → 18 → 9 → 4,5 | Sim |
-| Coco | VIP | 50 | 20 verdes | Bloqueada sem VIP | 5,5 → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 verdes | 60 h | 30 h | 6 | 1 | 90 → 45 → 22,5 → 11,25 → 5,625 → 2,8125 | Sim |
-| Mini-Bis | VIP | 55 | 30 verdes | Bloqueada sem VIP | 8,5 → 8,5 → 8,5 → 8,5 → 8,5 → 8,5 verdes | 72 h | 36 h | 6 | 1 | 108 → 54 → 27 → 13,5 → 6,75 → 3,375 | Sim |
+| Batata-doce | VIP | 10 | 4 verdes | 2,5 → 2,5 verdes | 2,5 → 2,5 verdes | 12 h | 6 h | 2 | 1 | 18 → 9 | Sim |
+| Amendoim | VIP | 20 | 8 verdes | 3,6 → 3,6 → 3,6 verdes | 3,6 → 3,6 → 3,6 verdes | 24 h | 12 h | 3 | 1 | 36 → 18 → 9 | Sim |
+| Limão | VIP | 30 | 12 verdes | 4,4 → 4,4 → 4,3 → 4,3 verdes | 4,4 → 4,4 → 4,3 → 4,3 verdes | 36 h | 18 h | 4 | 1 | 54 → 27 → 13,5 → 6,75 | Sim |
+| Noz | VIP | 40 | 16 verdes | 5,0 → 5,0 → 5,0 → 4,9 → 4,9 verdes | 5,0 → 5,0 → 5,0 → 4,9 → 4,9 verdes | 48 h | 24 h | 5 | 1 | 72 → 36 → 18 → 9 → 4,5 | Sim |
+| Coco | VIP | 50 | 20 verdes | 5,5 → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 verdes | 5,5 → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 verdes | 60 h | 30 h | 6 | 1 | 90 → 45 → 22,5 → 11,25 → 5,625 → 2,8125 | Sim |
+| Mini-Bis | VIP | 55 | 30 verdes | 8,5 → 8,5 → 8,5 → 8,5 → 8,5 → 8,5 verdes | 8,5 → 8,5 → 8,5 → 8,5 → 8,5 → 8,5 verdes | 72 h | 36 h | 6 | 1 | 108 → 54 → 27 → 13,5 → 6,75 → 3,375 | Sim |
 
 ### 2.1. Receita e lucro por ciclo v1
 
@@ -149,11 +149,13 @@ Na coluna de crescimento, os tempos representam bebê → jovem e jovem → adul
 | Burro | Crescimento / adulto | 40 / 1 | 150.000 / 100 | 169.840,0 / 106,4 | 174.700,0 / 109,6 | 24 h + 48 h = 72 h | Não se aplica | Venda única | 80 ouro / 12 h | 400 por venda | Após venda adulta |
 | Ovelha | Produção / lã | 44 / 1 | 180.000 / 120 | 186.240,0 / 122,0 | 187.740,0 / 123,0 | Comprado adulto | 20 h / Não se aplica | 1 unidade / 1 ciclo; venda única | 120 ouro / 8 h | 440 por coleta | Após coleta única |
 | Vaca leiteira | Produção / leite | 48 / 1 | 220.000 / 180 | 228.160,0 / 182,6 | 230.140,0 / 184,0 | Comprado adulto | 24 h / Não se aplica | 1 unidade / 1 ciclo; venda única | 120 ouro / 8 h | 480 por coleta | Após coleta única |
-| Cachorro | Proteção de plantações | 10 / 1 | 20.000 / 15 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
-| Cão Mastiff | Proteção de plantações | 20 / 1 | 50.000 / 50 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
-| Avestruz | Proteção de plantações | 30 / 1 | 80.000 / 75 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
-| Cabra | Proteção de plantações | 40 / 1 | 120.000 / 100 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
-| Cavalo | Proteção de plantações | 50 / 1 | 150.000 / 120 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
+| Cachorro | Proteção de plantações | 10 / 1 | — / 15 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
+| Cão Mastiff | Proteção de plantações | 20 / 1 | — / 50 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
+| Avestruz | Proteção de plantações | 30 / 1 | — / 75 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
+| Cabra | Proteção de plantações | 40 / 1 | — / 100 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
+| Cavalo | Proteção de plantações | 50 / 1 | — / 120 | Não pode vender | Não pode vender | Comprado adulto | Não produz | Não se aplica | 80 ou 120 ouro / 6 h | 0 | Removido após 30 dias |
+
+Protetores são comprados somente por moedas verdes. Aquisições anteriores em ouro permanecem válidas até a expiração normal.
 
 ### 4.2. Regras de produção, crescimento e alimentação
 
@@ -236,7 +238,7 @@ Para animais v0 e plantas v0, o multiplicador é 1,15 para o perfil comum e 1,25
 
 Para animais v0 e plantas v0, o benefício VIP acrescenta **10 pontos percentuais** ao acréscimo padrão: 15% + 10% = 25%. Para plantas v1, vale apenas a repartição da seção 6.3.
 
-No comando **Vender tudo**, produtos VIP bloqueados são ignorados e permanecem no armazém; os demais são vendidos normalmente. Para cada moeda, somam-se os valores exatos de todos os itens/lotes elegíveis e aplica-se o teto de uma casa decimal uma única vez ao total dessa moeda. Ouro e verdes nunca são somados nem convertidos. Esta unidade de arredondamento por operação e moeda é a decisão técnica adotada para concretizar a regra de arredondar o total.
+No comando **Vender tudo**, todos os produtos são vendidos, inclusive produtos VIP sem assinatura ativa. Para cada moeda, somam-se os valores exatos de todos os itens/lotes e aplica-se o teto de uma casa decimal uma única vez ao total dessa moeda. Ouro e verdes nunca são somados nem convertidos. Esta unidade de arredondamento por operação e moeda é a decisão técnica adotada para concretizar a regra de arredondar o total.
 
 ### 6.2. Exemplo: nabo
 
@@ -261,7 +263,7 @@ Na migração, economyVersion=0 sem cropSale identifica v0; a ausência total do
 
 O formato estrutural permanece v20 e o caminho save/game-rules-v4.json. Arquivos v19/v20 com ruleset economy-2026-10 são carregados preservando v0. Os rulesets economy-2026-11-plants-v1 e economy-2026-11-animals-v2 permanecem aceitos. Novas gravações usam game-rules-2026-11-vip-services-v1, recusado pelo leitor desktop anterior. V1–v18, futuras e versões econômicas desconhecidas são recusadas. No online, a transação preserva os novos termos no snapshot JSON. Antes de uma implantação futura, criar backup e publicar somente servidores que conheçam ambos os preços; não misturar binários anteriores e novos nem fazer rollback para um leitor que descarte cropSale.
 
-A API calcula elegibilidade, preço unitário e totais e credita o saldo sob lock da fazenda e recibo idempotente, na mesma transação do estoque. Campos de preço enviados pelo cliente não são aceitos. Vender tudo ignora os produtos VIP bloqueados. Por decisão final de 2026-11-05, o arredondamento histórico de v0 fica preservado, inclusive a diferença possível entre vendas separadas e agrupadas. Misturas com v0 continuam usando o teto único por moeda apenas para suas frações antigas. Para produtos exclusivamente v1, venda individual, por lote e total produzem exatamente a mesma soma.
+A API calcula elegibilidade, preço unitário e totais e credita o saldo sob lock da fazenda e recibo idempotente, na mesma transação do estoque. Campos de preço enviados pelo cliente não são aceitos. Vender tudo inclui produtos VIP, mesmo sem assinatura ativa. Por decisão final de 2026-11-05, o arredondamento histórico de v0 fica preservado, inclusive a diferença possível entre vendas separadas e agrupadas. Misturas com v0 continuam usando o teto único por moeda apenas para suas frações antigas. Para produtos exclusivamente v1, venda individual, por lote e total produzem exatamente a mesma soma.
 
 ### 6.4. Termos econômicos dos animais V2
 
@@ -282,10 +284,10 @@ O formato continua v20, no mesmo caminho. Os rulesets `economy-2026-10`, `econom
 - **Renovação:** com VIP ativo, cada compra soma 30 dias ao prazo restante; com VIP expirado, inicia 30 dias a partir da compra. Dez compras consecutivas, uma de cada vez, acumulam 300 dias de duração concedida.
 - O cartão não fica armazenado no depósito nem aguarda uso manual: a compra aplica o benefício imediatamente.
 - **Acesso exclusivo:** sementes VIP indisponíveis para jogadores comuns.
-- **Venda:** aplica a repartição v1 das plantas comuns da seção 6.3 e libera produtos exclusivos VIP. Animais v0 e plantas v0 mantêm acréscimo de 25% sobre seu custo-base. Animais V2 usam a coluna VIP da seção 4.1.
+- **Venda:** aplica a repartição v1 das plantas comuns da seção 6.3. Produtos exclusivos VIP podem ser vendidos por qualquer jogador. Animais v0 e plantas v0 mantêm acréscimo de 25% sobre seu custo-base para vendedores VIP. Animais V2 usam a coluna VIP da seção 4.1.
 - As sementes identificadas como VIP estão listadas na tabela consolidada da seção 2.
 - Não existem animais exclusivos VIP.
-- Após o término, sementes VIP armazenadas não podem ser plantadas. Plantações VIP existentes continuam permitindo cuidados e colheitas, mas seus produtos armazenados ficam bloqueados para uso e venda até a renovação. As regras detalhadas estão na seção 9.2.
+- Após o término, sementes VIP armazenadas não podem ser plantadas. Plantações VIP existentes continuam permitindo cuidados e colheitas. Seus produtos podem ser vendidos sem renovar o VIP. As regras detalhadas estão na seção 9.2.
 
 ### 7.1. Serviços opcionais do VIP
 
@@ -356,9 +358,9 @@ Para animais v0 e plantas v0, 2,25 resulta em 2,3 e 2,20 permanece 2,2, com teto
 | Regra | Definição |
 |---|---|
 | Sementes VIP no inventário após o término | Plantio e uso bloqueados até a renovação do cartão VIP; as sementes permanecem no inventário. |
-| Plantações VIP em andamento após o término | Continuam normalmente, permitindo rega, demais cuidados e colheitas. Os produtos coletados ficam sujeitos ao bloqueio de uso e venda enquanto o VIP estiver expirado. |
-| Novas colheitas de plantações VIP após o término | Permitidas; os produtos entram no armazém com uso e venda bloqueados até a renovação do cartão VIP. |
-| Produtos VIP armazenados após o término | Uso e venda bloqueados até a renovação do cartão VIP, inclusive para produtos coletados antes do vencimento. Com VIP ativo, podem ser vendidos normalmente. |
+| Plantações VIP em andamento após o término | Continuam normalmente, permitindo rega, demais cuidados e colheitas. Os produtos coletados podem ser vendidos sem VIP. |
+| Novas colheitas de plantações VIP após o término | Permitidas; os produtos entram no armazém e podem ser vendidos sem VIP. |
+| Produtos VIP armazenados após o término | Venda permitida com ou sem VIP, inclusive para produtos furtados ou coletados antes do vencimento. O bônus usa o perfil atual do vendedor. |
 | Perfil aplicado à venda após o término (no momento da venda ou outra regra) | no momento da venda |
 
 ### 9.3. Revenda de itens
@@ -519,7 +521,7 @@ A partir de 24/12/2026 às 00:00, cada jogador ativo cadastrado até 24/12 inclu
 
 Visitas e ações de amigos não concedem o presente ao proprietário ausente. No online, a concessão ocorre exclusivamente no carregamento autenticado da própria fazenda; o carregador compartilhado de estado não entrega presentes.
 
-O presente não cobra moedas, não concede XP e não conta como compra para missões ou tutorial. Mantém nível 55 e VIP para plantar; produtos exigem VIP para venda. O lote utiliza custo-base de 30 verdes apenas para os termos de venda V1, sem representar desembolso do presenteado. O ROI de 70% descreve sementes compradas. Estoque cheio adia a entrega até haver espaço. O recibo de entrega e o cursor permanente da notificação CHRISTMAS_GIFT são gravados com a semente, na mesma transação online. Divergências entre esses metadados são recusadas sem sobrescrita. Marcar a notificação como lida ou removê-la pelo limite de 100 não permite novo presente.
+O presente não cobra moedas, não concede XP e não conta como compra para missões ou tutorial. Mantém nível 55 e VIP para plantar; produtos podem ser vendidos com ou sem VIP. O lote utiliza custo-base de 30 verdes apenas para os termos de venda V1, sem representar desembolso do presenteado. O ROI de 70% descreve sementes compradas. Estoque cheio adia a entrega até haver espaço. O recibo de entrega e o cursor permanente da notificação CHRISTMAS_GIFT são gravados com a semente, na mesma transação online. Divergências entre esses metadados são recusadas sem sobrescrita. Marcar a notificação como lida ou removê-la pelo limite de 100 não permite novo presente.
 
 O save permanece no formato v20, com ruleset game-rules-2026-11-vip-services-v1. Leitores anteriores devem recusar esse identificador; não executar escritores antigos sobre dados já atualizados. A migração de cadastro não descarta jogadores, estoques ou saldos. Nenhuma outra cultura, preço, recompensa, animal ou regra social muda neste evento.
 

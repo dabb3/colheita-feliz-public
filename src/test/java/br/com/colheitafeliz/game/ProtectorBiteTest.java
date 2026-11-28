@@ -26,7 +26,7 @@ class ProtectorBiteTest {
     }
     private void protect(int count){
         owner.animalTypes().stream().filter(t->t.kind()==AnimalType.Kind.PROTECTOR).limit(count).forEach(type->{
-            var origin=new ItemLot(type.id(),Currency.GOLD,type.prices().get(Currency.GOLD),1,false);
+            var origin=new ItemLot(type.id(),Currency.GREEN,type.prices().get(Currency.GREEN),1,false);
             owner.barn().add(Animal.acquire(type,origin,clock.instant()));
         });owner.protectedPlots();
     }

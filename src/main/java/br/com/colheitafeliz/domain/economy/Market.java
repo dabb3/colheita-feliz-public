@@ -42,7 +42,7 @@ public final class Market {
         int left = quantity;
         boolean sold = false;
         for (ItemLot lot : inventory.produceLots()) {
-            if ((id != null && left == 0) || (id != null && !id.equals(lot.itemId())) || (lot.vipOnly() && !vipActive)) {
+            if ((id != null && left == 0) || (id != null && !id.equals(lot.itemId()))) {
                 remaining.add(lot);
                 continue;
             }
@@ -71,7 +71,7 @@ public final class Market {
                 : lot.cropSale().unitRevenue(vipActive);
     }
 
-    /** Compra uma semente na moeda pedida; o lote guarda moeda, preço e exclusividade VIP para a venda. */
+    /** Compra uma semente na moeda pedida; o lote guarda moeda, preço e exclusividade VIP para plantio. */
     public void buySeed(CropType type, Currency currency) { buySeed(type, currency, 1); }
 
     /** Compra o lote inteiro ou nada: estoque e saldo são conferidos antes de debitar uma única vez. */

@@ -41,7 +41,8 @@ class SaveRoundTripTest {
         assertTrue(new br.com.colheitafeliz.game.VisitService().steal(owner, visitorSession.state(), 0, 0, revision).success());
         while (owner.progress().level() < 10) owner.progress().award(owner.progress().xpToNext());
         owner.wallet().credit(100_000);
-        assertTrue(owner.buyAnimal(owner.animalType("cachorro-robo")).success());
+        owner.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("15"));
+        assertTrue(owner.buyAnimal(owner.animalType("cachorro-robo"), br.com.colheitafeliz.domain.economy.Currency.GREEN).success());
         var protectedIds = owner.protectedPlots();
         session.save(); visitorSession.save();
         var restored = GameSession.open(clock, catalog, repository, bound -> bound - 1).state();
@@ -345,7 +346,7 @@ class SaveRoundTripTest {
         state.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("100"));
         assertTrue(state.buyAnimal(state.animalType("pombo"), br.com.colheitafeliz.domain.economy.Currency.GREEN).success());
         assertTrue(state.buyAnimal(state.animalType("galinha")).success());
-        assertTrue(state.buyAnimal(state.animalType("cachorro-robo")).success());
+        assertTrue(state.buyAnimal(state.animalType("cachorro-robo"), br.com.colheitafeliz.domain.economy.Currency.GREEN).success());
         clock.advanceSeconds(5 * 3600);
         session.save();
         clock.advanceSeconds(43 * 3600);

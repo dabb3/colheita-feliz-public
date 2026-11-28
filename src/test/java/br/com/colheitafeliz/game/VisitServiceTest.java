@@ -158,6 +158,32 @@ class VisitServiceTest {
         assertFalse(visits.spreadInsects(owner, visitor, 0, 0, tile.harvestRevision()).result().success());
         assertFalse(visits.spreadWeeds(owner, visitor, 0, 0, tile.harvestRevision()).result().success());
     }
+    @Test void nonVipCanSellStolenVipProduceButCannotBuyOrPlantVipSeeds() {
+        var tile = plant("amendoim", true);
+        var type = owner.catalog().get("amendoim");
+        level(visitor, 60);
+        assertTrue(visitor.buySeed(visitor.catalog().get("nabo"), Currency.GOLD).success());
+        assertFalse(visitor.vipActive());
+        assertTrue(visits.steal(owner, visitor, 0, 0, tile.harvestRevision()).success());
+        var lot = visitor.inventory().produceLots().getFirst();
+        assertTrue(lot.vipOnly());
+        var before = visitor.greenCoins();
+        var quoted = visitor.quoteItem(type.id()).get(Currency.GREEN);
+        assertNotNull(quoted);
+        assertTrue(visitor.sellProduce(type).success());
+        assertEquals(0, before.add(quoted).compareTo(visitor.greenCoins()));
+        assertEquals(0, visitor.inventory().product(type.id()));
+        visitor.wallet().credit(Currency.GREEN, new BigDecimal("1000"));
+        assertFalse(visitor.buySeed(type, Currency.GREEN).success());
+        visitor.inventory().addSeedLot(lot);
+        visitor.selectTool(Tool.HOE);
+        assertTrue(visitor.act(0, 0).success());
+        visitor.selectSeed(type);
+        assertFalse(visitor.act(0, 0).success());
+        assertEquals(1, visitor.inventory().seeds(type));
+        assertEquals(TileState.PLOWED, visitor.farm().tile(0, 0).state());
+    }
+
     @Test void theftTransfersOriginWithoutRewardsAndLeavesOnlyTwoStrawberrySeasons() {
         var tile = plant("morango", true);
         var origin = tile.crop().origin();

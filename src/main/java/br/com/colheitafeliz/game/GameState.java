@@ -761,7 +761,7 @@ public final class GameState {
     private ActionResult sellItem(String id, int amount) {
         if (amount <= 0) return report(ActionResult.fail("Você não possui esse produto."));
         try { return recordSale(market.sellProduce(id, amount, vipActive())); }
-        catch (IllegalStateException e) { return report(ActionResult.fail("Produto indisponível; verifique estoque e VIP.")); }
+        catch (IllegalStateException e) { return report(ActionResult.fail("Produto indisponível; verifique o estoque.")); }
     }
 
     private ActionResult recordSale(Map<Currency, BigDecimal> totals) {

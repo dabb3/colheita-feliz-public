@@ -222,7 +222,7 @@ public final class MarketPanel {
         for (int row = 0; row < ROWS_VISIBLE && scrollRows + row < types.size(); row++) {
             AnimalType type = types.get(scrollRows + row);
             for (Currency currency : Currency.values())
-                if (buyAnimalButton(row, currency).contains(x, y)) return state.buyAnimal(type, currency);
+                if (type.prices().containsKey(currency) && buyAnimalButton(row, currency).contains(x, y)) return state.buyAnimal(type, currency);
             if (buyFeedButton(row).contains(x, y)) return state.buyFeed(type.feedId());
             if (type.kind() == AnimalType.Kind.PROTECTOR && alternateFeedButton(row).contains(x, y)) return state.buyFeed("producer");
             if (type.kind() == AnimalType.Kind.PRODUCER) {
@@ -407,6 +407,7 @@ public final class MarketPanel {
         }
         boolean canBuy = unlocked && !full;
         for (Currency currency : Currency.values()) {
+            if (!type.prices().containsKey(currency)) continue;
             Rectangle buy = buyAnimalButton(index, currency);
             String label = GameText.money(type.prices().get(currency)) + (currency == Currency.GOLD ? " ouro" : " verdes");
             currencyButton(batch, skin, currency == Currency.GOLD ? assets.coin : assets.greenCoin,

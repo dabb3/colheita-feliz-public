@@ -60,7 +60,7 @@ class NewEconomySaveTest {
         state.selectTool(br.com.colheitafeliz.game.Tool.HAND);
         assertTrue(state.act(0, 0).success());
         assertEquals(java.util.List.of(origin), state.inventory().produceLots());
-        assertTrue(state.depositTotals().isEmpty());
+        assertEquals(0, new BigDecimal("10.4").compareTo(state.depositTotals().get(Currency.GREEN)));
         state.wallet().credit(Currency.GREEN, new BigDecimal("95"));
         assertTrue(state.buyVip().success());
         assertEquals(0, new BigDecimal("11.3").compareTo(state.depositTotals().get(Currency.GREEN)));

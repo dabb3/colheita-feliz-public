@@ -15,9 +15,9 @@ class DogReplacementTest {
         while(game.progress().level()<10)game.progress().award(game.progress().xpToNext());
         var dog=game.animalType("cachorro-robo");
         assertEquals("Cachorro",dog.name());assertEquals(AnimalType.Kind.PROTECTOR,dog.kind());
-        assertEquals(new BigDecimal("20000"),dog.prices().get(Currency.GOLD));assertEquals(new BigDecimal("15"),dog.prices().get(Currency.GREEN));
+        assertFalse(dog.prices().containsKey(Currency.GOLD));assertEquals(new BigDecimal("15"),dog.prices().get(Currency.GREEN));
         assertEquals(10,dog.requiredLevel());assertEquals(1,dog.max());assertEquals(Duration.ofHours(6),dog.foodDuration());
-        game.wallet().credit(20000);assertTrue(game.buyAnimal(dog,Currency.GOLD).success());
+        game.wallet().credit(Currency.GREEN,new BigDecimal("15"));assertTrue(game.buyAnimal(dog,Currency.GREEN).success());
         var before=game.snapshot();var restored=GameState.restore(clock::instant,clock,catalog,before,bound->bound-1);
         assertEquals(before,restored.snapshot());
         var owned=restored.barn().get(0);assertEquals("Cachorro",owned.type().name());assertEquals("cachorro-robo",owned.origin().itemId());

@@ -231,11 +231,13 @@ test('action reward toast reports wallet, XP, and level changes',()=>{
  assert.deepEqual(actionRewardModel(before,{coins:'100',greenCoins:'4',currentXp:'0',level:2}),{coins:0,greens:0,xp:0,level:2,leveledUp:true});
 });
 
-test('hunger glow exists only for hungry animals, pulses gently and stays still with reduced motion',()=>{
- for(const status of ['READY','PRODUCING','GROWING','SLEEPING'])assert.equal(hungerGlow(status,1,false),undefined);
+test('animal glow marks hunger red and readiness green, pulses gently and respects reduced motion',()=>{
+ for(const status of ['PRODUCING','GROWING','SLEEPING'])assert.equal(hungerGlow(status,1,false),undefined);
  const blurs=[0,0.4,0.8,1.2].map(seconds=>hungerGlow('HUNGRY',seconds,false).blur);
  assert.ok(blurs.every(blur=>blur>=14&&blur<=22));assert.ok(new Set(blurs).size>1,'the halo pulses');
  assert.deepEqual([0,0.4,0.8].map(seconds=>hungerGlow('HUNGRY',seconds,true)),Array(3).fill({color:'rgba(255, 32, 32, 0.95)',blur:22}));
+ assert.deepEqual([0,0.4,0.8].map(seconds=>hungerGlow('READY',seconds,true)),Array(3).fill({color:'rgba(32, 255, 64, 0.95)',blur:22}));
+ for(const seconds of [0,0.4,0.8,1.2])assert.equal(hungerGlow('READY',seconds,false).blur,hungerGlow('HUNGRY',seconds,false).blur);
 });
 
 test('seed bag lists only whole positive stock and keeps a held selection',()=>{

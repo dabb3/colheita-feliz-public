@@ -670,12 +670,28 @@ test('deposit sells one eligible item instead of requesting all VIP-mixed stock'
  assert.equal(command.action,'SELL_ITEM');
 });
 
-test('deposit disables product bulk sale when some lots require VIP',()=>{
+test('deposit allows product bulk sale including VIP lots without subscription',()=>{
  const {h,elements}=app();
  h.set({own:{...farm('alice'),produceLots:[{itemId:'nabo',quantity:2,currency:'GOLD',unitCost:10},{itemId:'nabo',quantity:1,currency:'GOLD',unitCost:10,vipOnly:true}]},catalog:{crops:[{id:'nabo',name:'Nabo',spriteStem:'nabo',vipOnly:false}],animals:[],fertilizers:[],vip:{greenPrice:100}}});
  elements.get('deposit').onclick();
  const bulk=descendants(elements.get('modal-content')).find(node=>node.getAttribute('data-focus-key')==='sell-product:nabo');
- assert.equal(bulk.disabled,true);
+ assert.equal(bulk.disabled,false);
+});
+
+test('non VIP deposit sells exclusively VIP stock and confirms the whole mixed quantity',()=>{
+ for(const mixed of [false,true]){
+  const {h,elements}=app();let command;
+  const produceLots=[{itemId:'coco',quantity:2,currency:'GREEN',vipOnly:true},...(mixed?[{itemId:'nabo',quantity:1,currency:'GOLD'}]:[])];
+  h.set({own:{...farm('alice'),vipActive:false,produceLots,depositTotals:{GREEN:'11.0',...(mixed?{GOLD:'345.0'}:{})},itemSaleTotals:{coco:{GREEN:'11.0'}},itemSaleSingles:{coco:{GREEN:'5.5'}}},catalog:{crops:[{id:'coco',name:'Coco',spriteStem:'coco',vipOnly:true},{id:'nabo',name:'Nabo',spriteStem:'nabo',vipOnly:false}],animals:[],fertilizers:[],vip:{greenPrice:100}},api:{pending:null,mutate:(_path,fields)=>{command=fields;return new Promise(()=>{});},prepareRequestId:async()=>{}}});
+  elements.get('deposit').onclick();
+  const controls=()=>descendants(elements.get('modal-content'));
+  assert.equal(controls().find(node=>node.getAttribute('data-focus-key')==='sell-one:coco').disabled,false);
+  assert.equal(controls().find(node=>node.getAttribute('data-focus-key')==='sell-product:coco').disabled,false);
+  const all=controls().find(node=>node.getAttribute('data-focus-key')==='sell-all');assert.equal(all.disabled,false);all.onclick();
+  assert.ok(text(elements.get('modal-content')).includes(`Vender ${mixed?3:2} itens por`));
+  controls().find(node=>node.getAttribute('data-focus-key')==='confirm-sell-all').onclick();
+  assert.equal(command.action,'SELL_ALL');
+ }
 });
 
 test('deposit uses server crop quotes instead of applying acquisition multipliers',()=>{
@@ -697,14 +713,15 @@ test('mixed legacy and v1 deposit follows server quotes when VIP expires and ren
  const lots=[{itemId:'melancia',quantity:2,currency:'GOLD',unitCost:1975,unitSale:'2271.25'},
   {itemId:'melancia',quantity:1,currency:'GOLD',unitCost:1975,unitSale:'1204.4'},
   {itemId:'coco',quantity:1,currency:'GREEN',unitCost:20,unitSale:'5.5',vipOnly:true}];
- const own={...farm('alice'),vipActive:false,produceLots:lots,depositTotals:{GOLD:'5746.9'},
-  itemSaleTotals:{melancia:{GOLD:'5746.9'},coco:{}},itemSaleSingles:{melancia:{GOLD:'2271.3'},coco:{}}};
+ const own={...farm('alice'),vipActive:false,produceLots:lots,depositTotals:{GOLD:'5746.9',GREEN:'5.5'},
+  itemSaleTotals:{melancia:{GOLD:'5746.9'},coco:{GREEN:'5.5'}},itemSaleSingles:{melancia:{GOLD:'2271.3'},coco:{GREEN:'5.5'}}};
  h.set({own,catalog:{crops:[{id:'melancia',name:'Melancia',spriteStem:'melancia'},{id:'coco',name:'Coco',spriteStem:'coco',vipOnly:true}],animals:[],fertilizers:[],vip:{greenPrice:100}}});
  const control=key=>descendants(elements.get('modal-content')).find(node=>node.getAttribute('data-focus-key')===key);
  elements.get('deposit').onclick();
  assert.match(control('sell-one:melancia').title,/2.271,3 ouro/);
  assert.match(control('sell-product:melancia').title,/5.746,9 ouro/);
- assert.equal(control('sell-one:coco').disabled,true);
+ assert.equal(control('sell-one:coco').disabled,false);
+ assert.match(control('sell-one:coco').title,/5,5 verdes/);
  h.receive({farm:{...own,revision:'2',vipActive:true,
   produceLots:[{...lots[0],unitSale:'2468.75'},{...lots[1],unitSale:'1270.3'},lots[2]],
   depositTotals:{GOLD:'6207.8',GREEN:'5.5'},itemSaleTotals:{melancia:{GOLD:'6207.8'},coco:{GREEN:'5.5'}},

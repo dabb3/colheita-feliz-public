@@ -40,17 +40,17 @@ class AnimalSettlementTest {
             assertThrows(IllegalStateException.class,()->market.sellEverything(vip));
         }
     }
-    @Test void mixedV0V1V2SellTogetherWithoutChangingHistoricalRoundingAndSkipBlockedVip() {
+    @Test void mixedV0V1V2SellTogetherIncludingVipWithoutChangingHistoricalRounding() {
         var g=AnimalEconomyV2Test.rich(new ManualClock());var catalog=g.catalog();
         g.inventory().addProduceLot(new ItemLot("ovo",Currency.GREEN,new BigDecimal("9"),2,false));
         g.inventory().addProduceLot(egg(g,Currency.GREEN,2));
         var tomato=catalog.get("tomate");g.inventory().addProduceLot(tomato.plantingOrigin(new ItemLot("tomate",Currency.GOLD,new BigDecimal("950"),1,false)).harvested(1));
         var coconut=catalog.get("coco");g.inventory().addProduceLot(coconut.plantingOrigin(new ItemLot("coco",Currency.GREEN,new BigDecimal("20"),1,true)).harvested(1));
         var market=new Market(g.wallet(),g.inventory());
-        assertEquals(Map.of(Currency.GREEN,new BigDecimal("39.1"),Currency.GOLD,new BigDecimal("679.0")),market.quoteEverything(false));
+        assertEquals(Map.of(Currency.GREEN,new BigDecimal("44.6"),Currency.GOLD,new BigDecimal("679.0")),market.quoteEverything(false));
         assertEquals(market.quoteEverything(false),market.sellEverything(false));
-        assertEquals(1,g.inventory().produceLots().size());assertEquals("coco",g.inventory().produceLots().getFirst().itemId());
-        assertFalse(market.sellEverything(true).isEmpty());
+        assertTrue(g.inventory().produceLots().isEmpty());
+        assertThrows(IllegalStateException.class, () -> market.sellEverything(true));
     }
     @Test void expiryChangesOnlyTheSaleProfileAndNeverTheStoredTerms() {
         var clock=new ManualClock();var g=AnimalEconomyV2Test.rich(clock);assertTrue(g.buyVip().success());

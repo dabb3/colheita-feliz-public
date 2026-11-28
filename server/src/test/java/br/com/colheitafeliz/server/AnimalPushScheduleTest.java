@@ -109,7 +109,8 @@ class AnimalPushScheduleTest {
 
     private static Animal acquire(String id,Instant at){
         var type=AnimalCatalogLoader.load().stream().filter(t->t.id().equals(id)).findFirst().orElseThrow();
-        return Animal.acquire(type,new ItemLot(id,Currency.GOLD,type.prices().get(Currency.GOLD),1,false),at);
+        var currency = type.kind() == br.com.colheitafeliz.domain.animal.AnimalType.Kind.PROTECTOR ? Currency.GREEN : Currency.GOLD;
+        return Animal.acquire(type,new ItemLot(id,currency,type.prices().get(currency),1,false),at);
     }
     private static GameSnapshot snapshot(List<Animal> animals,Instant expiry,Instant cursor){
         var clock=Clock.fixed(START,ZoneOffset.UTC);
