@@ -18,8 +18,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AnimalSalePersistenceTest {
     @TempDir Path dir;
+    @Test void oldGoldProtectorAcquisitionSurvivesReload() throws Exception {
+        var clock = new ManualClock(); var g = game(clock);
+        var type = g.animalType("cachorro-robo");
+        var origin = new ItemLot(type.id(), Currency.GOLD, new BigDecimal("20000"), 1, false);
+        g.barn().add(Animal.acquire(type, origin, clock.instant()));
+        var file = dir.resolve("gold-protector.json");
+        var repo = new JsonSaveRepository(file);
+        repo.save(g.snapshot(), clock.instant(), clock.instant());
+        var restored = GameState.restore(clock::instant, clock, CropCatalogLoader.load(),
+                repo.load().orElseThrow().snapshot(), bound -> bound - 1);
+        assertEquals(origin, restored.barn().get(0).origin());
+        assertEquals(1, restored.activeProtectors());
+    }
     private GameState game(ManualClock clock) {
-        var g = new GameState(clock::instant,clock,CropCatalogLoader.load(),bound->99);
+        var g = new GameState(clock::instant,clock,CropCatalogLoader.load(),bound->bound-1);
         while(g.progress().level()<60)g.progress().award(g.progress().xpToNext());
         g.wallet().credit(Currency.GOLD,new BigDecimal("1000000"));
         g.wallet().credit(Currency.GREEN,new BigDecimal("10000"));

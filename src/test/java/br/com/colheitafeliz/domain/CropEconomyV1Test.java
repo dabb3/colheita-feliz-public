@@ -60,7 +60,6 @@ class CropEconomyV1Test {
     @Test void everyCropHasIdenticalIndividualBatchAndReverseOrderRevenueWithFractionalBalances() {
         for (var crop : CropCatalogLoader.load().all().stream().filter(crop -> crop.acquisitionSource()
                 == br.com.colheitafeliz.domain.inventory.AcquisitionSource.SHOP).toList()) for (boolean vip : new boolean[]{false,true}) {
-            if (crop.vipOnly() && !vip) continue;
             var lots = harvests(crop.id());
             var individual = new Wallet(new BigDecimal("0.1"), new BigDecimal("0.1"));
             var inventory = new Inventory();
@@ -114,7 +113,7 @@ class CropEconomyV1Test {
         }
     }
 
-    @Test void coconutNeedsVipAndSixHarvestsYieldThirtyThreeNotOneHundredFifty() {
+    @Test void coconutSixHarvestsSellForThirtyThreeWithoutVip() {
         var inventory = new Inventory();
         var wallet = new Wallet(BigDecimal.ZERO, new BigDecimal("20"));
         var market = new Market(wallet, inventory);
@@ -123,14 +122,13 @@ class CropEconomyV1Test {
         assertEquals(new BigDecimal("0.0"), wallet.balance(Currency.GREEN));
         var origin = coco.plantingOrigin(inventory.takeSeed("coco"));
         for (int season = 1; season <= 6; season++) inventory.addProduceLot(origin.harvested(season));
-        assertThrows(IllegalStateException.class, () -> market.sellProduce("coco", 1, false));
-        assertTrue(market.quoteEverything(false).isEmpty());
-        for (int i = 0; i < 6; i++) assertEquals(new BigDecimal("5.5"), market.sellProduce("coco", 1, true).get(Currency.GREEN));
+        assertEquals(new BigDecimal("33.0"), market.quoteEverything(false).get(Currency.GREEN));
+        for (int i = 0; i < 6; i++) assertEquals(new BigDecimal("5.5"), market.sellProduce("coco", 1, false).get(Currency.GREEN));
         assertEquals(new BigDecimal("33.0"), wallet.balance(Currency.GREEN));
         assertEquals(new BigDecimal("13.0"), wallet.balance(Currency.GREEN).subtract(new BigDecimal("20")));
     }
 
-    @Test void sellEverythingKeepsVipLockedProductsAndLegacyTermsAndAnimalPrices() {
+    @Test void sellEverythingIncludesVipProductsAndKeepsLegacyTermsAndAnimalPrices() {
         var inventory = new Inventory();
         harvests("coco").forEach(inventory::addProduceLot);
         harvests("tomate").forEach(inventory::addProduceLot);
@@ -140,12 +138,12 @@ class CropEconomyV1Test {
         var market = new Market(wallet, inventory);
         market.sellEverything(false);
         assertEquals(new BigDecimal("2450.5"), wallet.coins());
-        assertEquals(new BigDecimal("10.4"), wallet.balance(Currency.GREEN));
-        assertEquals(6, inventory.product("coco"));
-        assertEquals(new BigDecimal("33.0"), market.sellEverything(true).get(Currency.GREEN));
+        assertEquals(new BigDecimal("43.4"), wallet.balance(Currency.GREEN));
+        assertEquals(0, inventory.product("coco"));
+        assertThrows(IllegalStateException.class, () -> market.sellEverything(true));
     }
 
-    @Test void coconutProductsStayBlockedAfterVipExpiryAndUnlockOnRenewal() {
+    @Test void coconutProductsRemainSellableAfterVipExpiry() {
         var clock = new br.com.colheitafeliz.testsupport.ManualClock();
         var game = new br.com.colheitafeliz.game.GameState(clock::instant, clock, CropCatalogLoader.load(), bound -> 99);
         while (game.progress().level() < 50) game.progress().award(game.progress().xpToNext());
@@ -159,10 +157,7 @@ class CropEconomyV1Test {
         for (int season = 1; season <= 6; season++) game.inventory().addProduceLot(origin.harvested(season));
         clock.advanceSeconds(java.time.Duration.ofDays(30).toSeconds());
         assertFalse(game.vipActive());
-        assertFalse(game.sellAllProduce(coconut).success());
         assertEquals(6, game.inventory().produce(coconut));
-        assertTrue(game.depositTotals().isEmpty());
-        assertTrue(game.buyVip().success());
         assertEquals(new BigDecimal("33.0"), game.depositTotals().get(Currency.GREEN));
         assertTrue(game.sellAllProduce(coconut).success());
         assertEquals(0, game.inventory().produce(coconut));

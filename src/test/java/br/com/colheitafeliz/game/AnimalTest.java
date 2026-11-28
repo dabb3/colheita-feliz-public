@@ -7,10 +7,35 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AnimalTest {
+    @Test void protectorsCanOnlyBePurchasedWithGreens() {
+        var game = rich(new ManualClock());
+        game.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("1000"));
+        for (var type : game.animalTypes()) {
+            if (type.kind() != AnimalType.Kind.PROTECTOR) continue;
+            var before = game.snapshot();
+            var refused = game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GOLD);
+            assertFalse(refused.success(), type.id());
+            assertEquals(type.name() + " não é vendido por ouro.", refused.message());
+            assertEquals(before, game.snapshot());
+            assertEquals(java.util.Set.of(br.com.colheitafeliz.domain.economy.Currency.GREEN), type.prices().keySet());
+            assertTrue(game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GREEN).success(), type.id());
+        }
+    }
+    @Test void supportedAnimalCurrencyWithInsufficientBalanceKeepsTheBalanceMessage() {
+        var game = rich(new ManualClock());
+        var green = br.com.colheitafeliz.domain.economy.Currency.GREEN;
+        game.wallet().debit(green, game.wallet().balance(green));
+        var before = game.snapshot();
+        var result = game.buyAnimal(game.animalType("cachorro-robo"), green);
+        assertFalse(result.success());
+        assertEquals("Moedas insuficientes.", result.message());
+        assertEquals(before, game.snapshot());
+    }
     static GameState rich(ManualClock clock) {
-        var game = new GameState(clock::instant, clock, CropCatalogLoader.load(), bound -> 99);
+        var game = new GameState(clock::instant, clock, CropCatalogLoader.load(), bound -> bound - 1);
         while (game.progress().level() < 60) game.progress().award(game.progress().xpToNext());
         game.wallet().credit(10_000_000);
+        game.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("1000"));
         return game;
     }
 
@@ -81,8 +106,10 @@ class AnimalTest {
         assertEquals(15, game.animalTypes().size());
         assertThrows(IllegalArgumentException.class, () -> game.animalType("cachorro"));
         for (var type : game.animalTypes()) {
-            assertTrue(game.buyAnimal(type).success(), type.id());
-            assertFalse(game.buyAnimal(type).success(), type.id());
+            var currency = type.kind() == AnimalType.Kind.PROTECTOR
+                    ? br.com.colheitafeliz.domain.economy.Currency.GREEN : br.com.colheitafeliz.domain.economy.Currency.GOLD;
+            assertTrue(game.buyAnimal(type, currency).success(), type.id());
+            assertFalse(game.buyAnimal(type, currency).success(), type.id());
         }
         assertEquals(15, game.barn().size());
     }
@@ -144,10 +171,12 @@ class AnimalTest {
         var game = new GameState(simulation::instant, real, CropCatalogLoader.load(), bound -> 99);
         while (game.progress().level() < 60) game.progress().award(game.progress().xpToNext());
         game.wallet().credit(10_000_000);
+        game.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("1000"));
         var protectors = game.animalTypes().stream().filter(t -> t.kind() == AnimalType.Kind.PROTECTOR).toList();
         assertEquals(5, protectors.size());
         for (var type : protectors) {
-            assertTrue(game.buyAnimal(type).success()); assertFalse(game.buyAnimal(type).success());
+            assertTrue(game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GREEN).success());
+            assertFalse(game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GREEN).success());
         }
         assertEquals(5, game.activeProtectors());
         var expires = game.barn().get(0).expiresAt();

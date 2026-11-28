@@ -88,7 +88,7 @@ class FriendCleaningIntegrationTest {
     @Test void protectedPlotsCanBeCleanedAndRefusalsDoNotRevealProtection(){
         for(var t:farm(owner).getAsJsonArray("tiles")){var o=t.getAsJsonObject();if(o.get("unlocked").getAsBoolean())infest(o.get("column").getAsInt(),o.get("row").getAsInt());}
         edit(owner,game->game.animalTypes().stream().filter(t->t.kind()==AnimalType.Kind.PROTECTOR).limit(1).forEach(t->
-                game.barn().add(Animal.acquire(t,new ItemLot(t.id(),Currency.GOLD,t.prices().get(Currency.GOLD),1,false),clock.instant(),clock.instant()))));
+                game.barn().add(Animal.acquire(t,new ItemLot(t.id(),Currency.GREEN,t.prices().get(Currency.GREEN),1,false),clock.instant(),clock.instant()))));
         JsonObject guarded=null,open=null;
         for(var t:farm(owner).getAsJsonArray("tiles")){var o=t.getAsJsonObject();if(!o.get("unlocked").getAsBoolean())continue;if(o.get("protected").getAsBoolean()){if(guarded==null)guarded=o;}else if(open==null)open=o;}
         assertNotNull(guarded);assertNotNull(open);

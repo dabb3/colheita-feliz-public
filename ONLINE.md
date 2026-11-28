@@ -79,6 +79,12 @@ $env:TEST_DATABASE_URL='jdbc:postgresql://127.0.0.1:55439/colheita_test'
 .\gradlew.bat build :server:integrationTest
 ```
 
+`GeneralImprovementsIntegrationTest` cobre os cinco protetores: recusa de compra
+por ouro sem débito e compra por verdes. Também furta produtos VIP entre dois
+jogadores e verifica `SELL_ITEM`, `SELL_ITEM_ALL` e `SELL_ALL` sem assinatura,
+comparando cotações com saldos e estoques persistidos. A repetição do mesmo pedido
+é verificada antes e depois de reabrir a conexão, sem novo pagamento ou débito.
+
 O modo sem senha acima é exclusivo do banco descartável, exposto apenas em localhost.
 
 ```powershell
@@ -291,10 +297,12 @@ teste multiplayer.
 
 ### Depósito e painéis contextuais
 
-O depósito tem abas de produtos, sementes e insumos. Produtos indicam quantidades
+O depósito lista produtos e ração. Produtos indicam quantidades
 por moeda de aquisição; vender um produto usa a operação existente para o estoque
-daquele item. Não há venda unitária nem preço estimado no cliente. Lotes VIP
-bloqueados permanecem no estoque e não impedem a operação Vender tudo.
+daquele item. O depósito oferece venda unitária, por item e de todos os produtos.
+Produtos VIP, inclusive furtados, podem ser vendidos sem assinatura. Compra e
+plantio de sementes VIP continuam exigindo VIP ativo. Cada lote preserva sua moeda
+e seus termos econômicos; o bônus de venda usa o perfil atual do vendedor.
 
 O popup da planta informa temporada, estágio, condições e dois tempos com rótulos
 distintos: com rega contínua e sem nova rega. Somente `CURSOR` abre a inspeção,
@@ -324,8 +332,23 @@ Na cena, animal com fome (`HUNGRY`), inclusive jovens, protetores, a colmeia e
 animais da fazenda visitada, ganha um halo vermelho que acompanha a silhueta do
 sprite (sombra do canvas, isolada por `save`/`restore`). Ele substitui o ícone de
 ração sobre o animal, pulsa de leve e fica parado com
-`prefers-reduced-motion: reduce`. O popup continua mostrando "Com fome" e Alimentar.
-Para revisar, `npm run review --prefix web` aceita `?hungry=1`.
+`prefers-reduced-motion: reduce`. Animais prontos (`READY`) recebem o mesmo halo em
+verde, tanto para coleta de produção quanto para venda adulta. Outros estados
+ficam sem halo. O popup continua mostrando "Com fome" e Alimentar.
+Para revisar, `npm run review --prefix web` mostra animais prontos e aceita `?hungry=1` para fome.
+
+`npm run test:halos --prefix web` usa o cenário isolado, sem API ou saves, em
+Chromium, WebKit desktop e WebKit iPhone. Exercita os dois halos em animais
+parados, andando e dormindo, incluindo a colmeia pronta (`?ready=1`) e todos os
+animais simultaneamente. Guarda screenshots e amostras de custo de renderização
+por frame, com mediana e p95. Essas amostras não certificam FPS, consumo ou
+desempenho em aparelhos físicos.
+
+O job Safari iOS Simulator executa o mesmo cenário no Safari do simulador.
+Playwright emula `prefers-reduced-motion`; no cenário Safari, o teste controla a
+resposta dessa consulta de mídia para verificar o halo estático. Ele não altera
+a configuração de acessibilidade do aparelho. Logs, screenshots e medidas ficam
+nos artefatos do CI. WebKit local não substitui essa execução no Safari.
 
 Tarefas usam cartões de estado e amigos usam nomes e botões de visita. Listagem,
 criação e aceite de convite não preenchem nem fecham uma janela diferente após

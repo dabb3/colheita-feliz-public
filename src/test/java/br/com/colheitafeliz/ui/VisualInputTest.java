@@ -82,7 +82,7 @@ class VisualInputTest {
         br.com.colheitafeliz.domain.farm.FarmTile vipTile = new br.com.colheitafeliz.domain.farm.FarmTile();
         vipTile.plow();
         vipTile.plant(sweetPotato, start);
-        assertEquals("1 / 2 · venda bloqueada sem VIP", Hud.seasonLine(vipTile.crop(), false));
+        assertEquals("1 / 2 · 1 unidade", Hud.seasonLine(vipTile.crop(), false));
         assertEquals("1 / 2 · 1 unidade", Hud.seasonLine(vipTile.crop(), true));
     }
 
@@ -91,11 +91,14 @@ class VisualInputTest {
         var game = new GameState(clock::instant, clock, CropCatalogLoader.load(), bound -> 99);
         while (game.progress().level() < 60) game.progress().award(game.progress().xpToNext());
         game.wallet().credit(10_000_000);
+        game.wallet().credit(br.com.colheitafeliz.domain.economy.Currency.GREEN, new java.math.BigDecimal("1000"));
         var panel = new MarketPanel(game.catalog()); panel.showAnimals();
         for (int index = 0; index < 15; index++) {
             if (index >= 4) panel.scroll(cx(MarketPanel.animalRow(0)), cy(MarketPanel.animalRow(0)), 1, game);
             int row = index - panel.scrollRows();
-            assertTrue(panel.click(cx(MarketPanel.buyAnimalButton(row)), cy(MarketPanel.buyAnimalButton(row)), game).success());
+            var currency = game.animalTypes().get(index).kind() == br.com.colheitafeliz.domain.animal.AnimalType.Kind.PROTECTOR
+                    ? br.com.colheitafeliz.domain.economy.Currency.GREEN : br.com.colheitafeliz.domain.economy.Currency.GOLD;
+            assertTrue(panel.click(cx(MarketPanel.buyAnimalButton(row, currency)), cy(MarketPanel.buyAnimalButton(row, currency)), game).success());
             assertEquals(game.animalTypes().get(index).id(), game.barn().get(index).type().id());
         }
         assertEquals(11, panel.scrollRows(), "a rolagem para no último grupo de quatro animais");

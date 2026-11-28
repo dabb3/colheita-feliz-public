@@ -222,13 +222,14 @@ test('hungry animals get a red silhouette halo instead of the tiny feed icon, wi
  const red=draw=>draw.shadow.startsWith('rgba(255, 32, 32');
  const cow=drawn.filter(d=>/vaca\/vaca[^/]*\.png$/.test(d.path)),hive=drawn.filter(d=>d.path===''),pig=drawn.filter(d=>/porco\/porco[^/]*\.png$/.test(d.path));
  assert.ok(cow.length>0&&cow.every(red),'hungry cow is drawn with the red halo');assert.ok(hive.some(red),'hungry hive (atlas frame) gets the halo too');assert.ok(drawn.filter(red).every(d=>d.path===''||/vaca\//.test(d.path)),'only the hungry animals glow');
- assert.ok(pig.length>0&&pig.every(d=>!red(d)),'a fed animal has no halo');
+ const green=draw=>draw.shadow.startsWith('rgba(32, 255, 64');
+ assert.ok(pig.length>0&&pig.every(green),'a ready animal is drawn with the green halo');
  assert.ok(cow.every(d=>d.blur>=28),'blur follows the doubled backing store');
  assert.ok(!images.some(image=>image.src.endsWith('racao-generica.png')),'the tiny feed icon is gone');
  assert.equal(stack.length,0);assert.equal(context.shadowColor,'rgba(0, 0, 0, 0)','canvas state is restored for the next objects');assert.equal(context.shadowBlur,0);
  const others=drawn.filter(d=>d.path!==''&&!/vaca\//.test(d.path));assert.ok(others.length>0&&others.every(d=>!red(d)),'no other sprite inherits the halo');
- reduced=true;drawn.length=0;scene.update(farm);const still=drawn.filter(d=>/vaca\/vaca[^/]*\.png$/.test(d.path)).map(d=>d.blur);
- drawn.length=0;scene.update(farm);assert.deepEqual(drawn.filter(d=>/vaca\/vaca[^/]*\.png$/.test(d.path)).map(d=>d.blur),still,'reduced motion keeps the halo still');
+ reduced=true;drawn.length=0;scene.update(farm);const still=drawn.filter(d=>/vaca\/vaca[^/]*\.png$|porco\/porco[^/]*\.png$/.test(d.path)).map(d=>[d.shadow,d.blur]);
+ drawn.length=0;scene.update(farm);assert.deepEqual(drawn.filter(d=>/vaca\/vaca[^/]*\.png$|porco\/porco[^/]*\.png$/.test(d.path)).map(d=>[d.shadow,d.blur]),still,'reduced motion keeps both halos still');
 });
 
 

@@ -15,7 +15,8 @@
     "test:safari:simulator": "node e2e/safari-simulator.mjs",
     "test:safari:coordinates": "node --test --test-isolation=none e2e/safari-coordinates.test.mjs",
     "review": "node scripts/review.mjs",
-    "test:browser": "playwright test e2e/farm.spec.ts --project=chromium-desktop --project=webkit-iphone --project=webkit-mobile-compact --project=webkit-mobile-large"
+    "test:browser": "playwright test e2e/farm.spec.ts --project=chromium-desktop --project=webkit-iphone --project=webkit-mobile-compact --project=webkit-mobile-large",
+    "test:halos": "playwright test --config=playwright.halos.config.ts --project=chromium-desktop --project=webkit-desktop --project=webkit-iphone"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0"

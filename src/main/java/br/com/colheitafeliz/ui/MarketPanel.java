@@ -222,7 +222,7 @@ public final class MarketPanel {
         for (int row = 0; row < ROWS_VISIBLE && scrollRows + row < types.size(); row++) {
             AnimalType type = types.get(scrollRows + row);
             for (Currency currency : Currency.values())
-                if (buyAnimalButton(row, currency).contains(x, y)) return state.buyAnimal(type, currency);
+                if (type.prices().containsKey(currency) && buyAnimalButton(row, currency).contains(x, y)) return state.buyAnimal(type, currency);
             if (buyFeedButton(row).contains(x, y)) return state.buyFeed(type.feedId());
             if (type.kind() == AnimalType.Kind.PROTECTOR && alternateFeedButton(row).contains(x, y)) return state.buyFeed("producer");
             if (type.kind() == AnimalType.Kind.PRODUCER) {
@@ -327,8 +327,7 @@ public final class MarketPanel {
         Rectangle c = cell(i);
         int owned = selling ? state.inventory().produce(crop) : state.inventory().seeds(crop);
         var quote = selling ? state.quoteItem(crop.id()) : java.util.Map.<br.com.colheitafeliz.domain.economy.Currency, java.math.BigDecimal>of();
-        boolean vipBlocked = selling && owned > 0 && quote.isEmpty();
-        boolean unlocked = selling ? !vipBlocked : state.unlocked(crop);
+        boolean unlocked = selling || state.unlocked(crop);
         boolean hover = c.contains(px, py) && unlocked && (!selling || owned > 0);
         if (hover) skin.draw(batch, skin.itemHover, c.x + 4, c.y + 4, c.width - 8, c.height - 8);
         float cx = c.x + c.width / 2f;
@@ -340,18 +339,12 @@ public final class MarketPanel {
         if (!unlocked) {
             float w = skin.width(skin.label, "Nível " + crop.requiredLevel()) + 16;
             skin.draw(batch, skin.sheet, cx - w / 2f, c.y + c.height - 112, w, 26);
-            skin.text(batch, skin.label, vipBlocked ? "VIP necessário" : "Nível " + crop.requiredLevel(), cx, c.y + c.height - 93, Palette.INK, Align.center);
+            skin.text(batch, skin.label, "Nível " + crop.requiredLevel(), cx, c.y + c.height - 93, Palette.INK, Align.center);
         }
         String info = selling ? "cada" : formatTime(crop.growthSeconds());
         var seedPrice = crop.seedPrices().isEmpty() ? null : crop.seedPrice();
         String price = selling || seedPrice == null ? "—" : GameText.money(seedPrice.getValue());
         boolean green = seedPrice != null && seedPrice.getKey() == br.com.colheitafeliz.domain.economy.Currency.GREEN;
-        if (vipBlocked) {
-            var origin = state.inventory().produceLots().stream().filter(lot -> lot.itemId().equals(crop.id())).findFirst().orElseThrow();
-            price = GameText.money(br.com.colheitafeliz.domain.economy.Market.unitRevenue(origin, true)
-                    .setScale(1, java.math.RoundingMode.CEILING));
-            green = origin.currency() == br.com.colheitafeliz.domain.economy.Currency.GREEN;
-        }
         if (!quote.isEmpty()) {
             var first = quote.entrySet().iterator().next();
             price = GameText.money(first.getValue());
@@ -371,7 +364,7 @@ public final class MarketPanel {
                     buyable ? "Comprar" : unlocked ? "Só com VIP" : "Bloqueado", buyable ? Palette.INK_WARM : Palette.INK_MUTED, null,
                     b.contains(px, py) && buyable);
         } else {
-            boolean any = owned > 0 && !vipBlocked;
+            boolean any = owned > 0;
             Rectangle one = sellOneButton(i), all = sellAllButton(i);
             button(batch, skin, any ? skin.glassNeutral : skin.glassDisabled, one, "Vender 1",
                     any ? Palette.INK : Palette.INK_MUTED, null, any && one.contains(px, py));
@@ -407,6 +400,7 @@ public final class MarketPanel {
         }
         boolean canBuy = unlocked && !full;
         for (Currency currency : Currency.values()) {
+            if (!type.prices().containsKey(currency)) continue;
             Rectangle buy = buyAnimalButton(index, currency);
             String label = GameText.money(type.prices().get(currency)) + (currency == Currency.GOLD ? " ouro" : " verdes");
             currencyButton(batch, skin, currency == Currency.GOLD ? assets.coin : assets.greenCoin,

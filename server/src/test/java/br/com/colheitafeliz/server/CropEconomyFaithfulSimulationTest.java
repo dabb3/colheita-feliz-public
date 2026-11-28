@@ -33,7 +33,7 @@ class CropEconomyFaithfulSimulationTest {
         String url = System.getenv("TEST_DATABASE_URL");
         assertNotNull(url);
         assertTrue(url.startsWith("jdbc:postgresql://127.0.0.1:") && url.endsWith("/colheita_test"));
-        StringBuilder csv = new StringBuilder("logins,attackers,policy,level,plots,gold,green,plot_green_spent,vip_green_spent,green_earned,harvests,thefts,attempts,window_denials,protection_denials,cooldown_denials,protectors,book_investment\n");
+        StringBuilder csv = new StringBuilder("logins,attackers,policy,level,plots,gold,green,plot_green_spent,vip_green_spent,protector_green_spent,green_earned,harvests,thefts,attempts,window_denials,protection_denials,cooldown_denials,protectors,book_investment\n");
         for (int logins : new int[]{1,3,6}) for (int attackers : new int[]{0,1,3}) for (Policy policy : Policy.values()) {
             var clock = new AuditClock();
             String schema = "test_" + UUID.randomUUID().toString().replace("-", "");
@@ -71,6 +71,7 @@ class CropEconomyFaithfulSimulationTest {
         private final List<AnimalType> protectors;
         private JsonObject own;
         private int plotsBought, vipBought, harvests, thefts, attempts, windowDenied, protectionDenied, cooldownDenied;
+        private BigDecimal spentProtectors = BigDecimal.ZERO;
 
         Run(OnlineGameService service, AuditClock clock, int logins, int count, Policy policy) {
             this.service = service; this.clock = clock; this.logins = logins; this.policy = policy;
@@ -156,8 +157,11 @@ class CropEconomyFaithfulSimulationTest {
                 boolean owned = false;
                 for (var animal : own.getAsJsonArray("animals")) if (animal.getAsJsonObject().get("id").getAsString().equals(type.id())) owned = true;
                 if (!owned && type.requiredLevel() <= own.get("level").getAsInt()
-                        && balance("coins").compareTo(type.prices().get(Currency.GOLD).add(BigDecimal.valueOf(unlocked() * 300L))) >= 0)
-                    assertTrue(action("BUY_ANIMAL", type.id(), "GOLD", null, null));
+                        && balance("greenCoins").compareTo(type.prices().get(Currency.GREEN)) >= 0
+                        && balance("coins").compareTo(BigDecimal.valueOf(unlocked() * 300L)) >= 0) {
+                    assertTrue(action("BUY_ANIMAL", type.id(), "GREEN", null, null));
+                    spentProtectors = spentProtectors.add(type.prices().get(Currency.GREEN));
+                }
             }
             var hungry = new ArrayList<String>();
             for (var animal : own.getAsJsonArray("animals")) if (animal.getAsJsonObject().get("status").getAsString().equals("HUNGRY"))
@@ -194,12 +198,12 @@ class CropEconomyFaithfulSimulationTest {
 
         void append(StringBuilder csv, BigDecimal investment) {
             BigDecimal spentPlots = BigDecimal.valueOf(plotsBought * 50L), spentVip = BigDecimal.valueOf(vipBought * 100L);
-            var earned = balance("greenCoins").add(spentPlots).add(spentVip).subtract(new BigDecimal("5"));
+            var earned = balance("greenCoins").add(spentPlots).add(spentVip).add(spentProtectors).subtract(new BigDecimal("5"));
             assertTrue(earned.signum() >= 0);
             csv.append(logins).append(',').append(attackers.size()).append(',').append(policy).append(',')
                     .append(own.get("level").getAsInt()).append(',').append(unlocked()).append(',').append(balance("coins"))
                     .append(',').append(balance("greenCoins")).append(',').append(spentPlots).append(',').append(spentVip)
-                    .append(',').append(earned).append(',').append(harvests).append(',').append(thefts).append(',').append(attempts)
+                    .append(',').append(spentProtectors).append(',').append(earned).append(',').append(harvests).append(',').append(thefts).append(',').append(attempts)
                     .append(',').append(windowDenied).append(',').append(protectionDenied).append(',').append(cooldownDenied)
                     .append(',').append(own.getAsJsonArray("animals").size()).append(',').append(investment).append('\n');
         }

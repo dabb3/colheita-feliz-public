@@ -203,7 +203,7 @@ class GameStateTest {
         assertEquals(TileState.PLOWED, game.farm().tile(0, 0).state());
     }
 
-    @Test void vipCropPlantedBeforeExpiryIsTendedAndHarvestedButItsProduceIsBlocked() {
+    @Test void vipCropPlantedBeforeExpiryCanBeTendedHarvestedAndSoldWithoutRenewal() {
         ManualClock clock = new ManualClock();
         GameState game = new GameState(clock::instant, clock, CropCatalogLoader.load(), bound -> 99);
         CropType sweetPotato = game.catalog().get("batata-doce");
@@ -229,15 +229,12 @@ class GameStateTest {
         game.selectTool(Tool.HAND);
         assertTrue(game.act(0, 0).success(), "colheita continua permitida");
         assertEquals(1, game.inventory().produce(sweetPotato));
-        assertTrue(game.depositTotals().isEmpty());
-        assertFalse(game.sellEverything().success());
-        assertFalse(game.sellAllProduce(sweetPotato).success());
-        assertEquals(1, game.inventory().produce(sweetPotato));
-
+        assertFalse(game.depositTotals().isEmpty());
         BigDecimal green = game.greenCoins();
-        assertTrue(game.buyVip().success());
         assertTrue(game.sellAllProduce(sweetPotato).success());
-        assertEquals(0, green.subtract(new BigDecimal("100")).add(new BigDecimal("3.5")).compareTo(game.greenCoins()),
+        assertEquals(0, game.inventory().produce(sweetPotato));
+        assertFalse(game.sellAllProduce(sweetPotato).success());
+        assertEquals(0, green.add(new BigDecimal("3.5")).compareTo(game.greenCoins()),
                 "a venda devolve verdes, nunca ouro");
     }
 }

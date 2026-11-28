@@ -26,7 +26,7 @@ class EconomyRulesTest {
         assertTrue(inventory.produceLots().isEmpty());
     }
 
-    @Test void mixedOriginsAndBlockedVipRemainSeparate() {
+    @Test void mixedOriginsAndVipProductsSellInTheirOriginalCurrencies() {
         Wallet wallet = new Wallet(0);
         Inventory inventory = new Inventory();
         inventory.addProduceLot(new ItemLot("ovo", Currency.GREEN, decimal("9"), 1, false));
@@ -34,9 +34,9 @@ class EconomyRulesTest {
         ItemLot blocked = new ItemLot("batata-doce", Currency.GREEN, decimal("4"), 1, true);
         inventory.addProduceLot(blocked);
         var receipt = new Market(wallet, inventory).sellEverything(false);
-        assertEquals(0, decimal("10.4").compareTo(receipt.get(Currency.GREEN)));
+        assertEquals(0, decimal("15").compareTo(receipt.get(Currency.GREEN)));
         assertEquals(0, decimal("9200").compareTo(receipt.get(Currency.GOLD)));
-        assertEquals(java.util.List.of(blocked), inventory.produceLots());
+        assertTrue(inventory.produceLots().isEmpty());
     }
 
     @Test void failedTradeDoesNotMutateAndSeedsKeepOrigin() {

@@ -53,7 +53,7 @@ class CropCatalogTest {
                 assertEquals(0, row.xp().get(season - 1).compareTo(type.harvestXp(season)), id + " temporada " + season);
             assertEquals(5, type.stages(), id);
             assertEquals(row.vipSale(), seasonalSales(type, true) + suffix(row.currency()), id);
-            assertEquals(row.commonSale(), row.vip() ? "Bloqueada sem VIP" : seasonalSales(type, false) + suffix(row.currency()), id);
+            assertEquals(row.commonSale(), seasonalSales(type, false) + suffix(row.currency()), id);
         }
     }
 

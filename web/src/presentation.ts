@@ -131,13 +131,13 @@ export function soundForAction(action: string, animalReady = false) {
   return undefined;
 }
 /**
- * Red halo that follows a hungry animal's silhouette. It pulses gently and stays still
- * with reduced motion; any other status has no halo.
+ * Red halo that follows a hungry animal's silhouette; ready animals use green.
+ * It pulses gently and stays still with reduced motion; other statuses have no halo.
  */
 export function hungerGlow(status: string, seconds: number, reducedMotion: boolean): { color: string; blur: number } | undefined {
-  if (status !== "HUNGRY") return undefined;
+  if (status !== "HUNGRY" && status !== "READY") return undefined;
   const pulse = reducedMotion ? 1 : 0.5 + 0.5 * Math.sin((seconds * 2 * Math.PI) / 1.6);
-  return { color: "rgba(255, 32, 32, 0.95)", blur: Math.round(14 + 8 * pulse) };
+  return { color: status === "READY" ? "rgba(32, 255, 64, 0.95)" : "rgba(255, 32, 32, 0.95)", blur: Math.round(14 + 8 * pulse) };
 }
 export function showAnimalProduct(status: string, kind: string, id: string) {
   return (
@@ -220,7 +220,7 @@ export function cropTooltipModel(
   if (!chips.length) chips.push("SAUDÁVEL");
   return {
     title: name,
-    seasonText: `${tile.season} / ${tile.seasons} · ${vipOnly && !vipActive ? "venda bloqueada sem VIP" : "1 unidade"}`,
+    seasonText: `${tile.season} / ${tile.seasons} · 1 unidade`,
     seasonProgress:
       tile.seasons > 0
         ? Math.max(0, Math.min(1, tile.season / tile.seasons))

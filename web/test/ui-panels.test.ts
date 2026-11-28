@@ -17,14 +17,16 @@ function panels(){
 function nodes(root){return[root,...root.children.flatMap(child=>typeof child==='object'?nodes(child):[])];}
 const catalog={crops:[{id:'milho',name:'Milho',spriteStem:'milho',vipOnly:false},{id:'vip',name:'Especial',spriteStem:'nabo',vipOnly:true}],animals:[{id:'vaca',name:'Vaca',kind:'PRODUCER',productId:'leite',productName:'Leite'}],fertilizers:[],feedPrices:{producer:10,growth:20}};
 
-test('deposit preserves mixed currency quantities and skips VIP without blocking sell all',()=>{
+test('deposit preserves mixed currency quantities and allows non VIP to sell VIP products',()=>{
  const {root,renderDeposit}=panels(),commands=[];
  renderDeposit(root,catalog,{vipActive:false,depositTotals:{GOLD:100,GREEN:5},produceLots:[{itemId:'milho',quantity:2,currency:'GOLD'},{itemId:'milho',quantity:1,currency:'GREEN'},{itemId:'vip',quantity:1,currency:'GREEN',vipOnly:true}]},'products',()=>{},c=>commands.push(c));
  const all=nodes(root);assert.equal(all.filter(n=>n.tag==='article').length,2);
  assert.ok(all.some(n=>n.textContent==='2 em ouro · 1 em verdes'));
  const sellAll=all.find(n=>n.textContent.includes('Vender tudo'));assert.ok(!sellAll.disabled);sellAll.onclick();
- const buttons=all.filter(n=>n.textContent==='Vender 1');assert.equal(buttons[1].disabled,true);buttons[0].onclick();
- assert.equal(JSON.stringify(commands),JSON.stringify([{action:'SELL_ALL'},{action:'SELL_ITEM',itemId:'milho'}]));
+ const buttons=all.filter(n=>n.textContent==='Vender 1');assert.ok(!buttons[1].disabled);buttons[0].onclick();buttons[1].onclick();
+ const vipAll=all.filter(n=>n.textContent==='Vender tudo').at(-1);assert.ok(!vipAll.disabled);vipAll.onclick();
+ assert.ok(!all.some(n=>n.textContent==='Lotes VIP bloqueados'));
+ assert.equal(JSON.stringify(commands),JSON.stringify([{action:'SELL_ALL'},{action:'SELL_ITEM',itemId:'milho'},{action:'SELL_ITEM',itemId:'vip'},{action:'SELL_ITEM_ALL',itemId:'vip'}]));
 });
 
 test('plant health separates nominal and unwatered times and hides stale content',()=>{

@@ -75,7 +75,7 @@ export function renderDeposit(
       overview,
       text(
         "p",
-        "Produtos VIP sem assinatura ficam bloqueados. Cada lote preserva sua moeda de aquisição.",
+        "Produtos VIP podem ser vendidos sem assinatura. Cada lote preserva sua moeda de aquisição.",
         "muted",
       ),
     );
@@ -137,17 +137,11 @@ export function renderDeposit(
               .join(" · "),
           ),
         );
-        const blocked = (lot: (typeof lots)[number]) =>
-            (lot.vipOnly ?? crop?.vipOnly) && !farm.vipActive,
-          sellable = lots.some((lot) => !blocked(lot));
-        if (lots.some(blocked))
-          card.append(text("small", "Lotes VIP bloqueados", "status-badge"));
         const actions = document.createElement("div");
         actions.className = "deposit-sell-actions";
         const one = control("Vender 1", () =>
           onAction({ action: "SELL_ITEM", itemId: id }),
         );
-        one.disabled = !sellable;
         one.setAttribute(
           "aria-label",
           `Vender 1 ${crop?.name ?? animal?.productName ?? id}`,
@@ -155,7 +149,6 @@ export function renderDeposit(
         const all = control("Vender tudo", () =>
           onAction({ action: "SELL_ITEM_ALL", itemId: id }),
         );
-        all.disabled = !sellable;
         all.setAttribute(
           "aria-label",
           `Vender todo o estoque de ${crop?.name ?? animal?.productName ?? id}`,

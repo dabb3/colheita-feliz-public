@@ -40,7 +40,7 @@ class ProtectorBiteIntegrationTest {
             var tile=game.farm().tile(0,0);tile.restore(TileState.READY,crop,PestState.NONE,null,0,null,null,false,tile.harvestRevision()+1);
             game.barn().restore(List.of());
             game.animalTypes().stream().filter(t->t.kind()==AnimalType.Kind.PROTECTOR).limit(guards).forEach(t->{
-                var lot=new ItemLot(t.id(),Currency.GOLD,t.prices().get(Currency.GOLD),1,false);
+                var lot=new ItemLot(t.id(),Currency.GREEN,t.prices().get(Currency.GREEN),1,false);
                 var animal=Animal.acquire(t,lot,expired?clock.instant().minus(Duration.ofDays(31)):at,clock.instant());
                 game.barn().add(animal);
             });

@@ -48,7 +48,6 @@ public record AnimalType(String id, String name, Kind kind, Map<Currency, BigDec
                 || !saleTerms(lot.currency()).equals(lot.animalSale()))
             throw new IllegalArgumentException("Inconsistent animal sale metadata");
     }
-    public int price() { return prices.get(Currency.GOLD).intValueExact(); }
     public String feedId() { return kind == Kind.PRODUCER ? "producer" : "growth"; }
     public int feedPrice() { return kind == Kind.PRODUCER ? 120 : 80; }
     public int productYield() { return kind == Kind.PRODUCER ? 1 : 0; }

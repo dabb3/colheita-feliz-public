@@ -411,10 +411,9 @@ public final class Hud {
         if(protectedCrop){Toolbar.drawFitted(batch,assets.protectionLock,x+22,y+10,14);skin.text(batch,skin.micro,"Protegida",x+34,y+13,Palette.INK,Align.left);}
     }
 
-    /** Temporada atual e o que a colheita rende: sempre uma unidade, ou o bloqueio de venda sem VIP. */
+    /** Temporada atual e o que a colheita rende: sempre uma unidade, inclusive sem VIP. */
     static String seasonLine(Crop crop, boolean vipActive) {
-        return crop.season() + " / " + crop.type().seasons() + " · "
-                + (crop.type().vipOnly() && !vipActive ? "venda bloqueada sem VIP" : "1 unidade");
+        return crop.season() + " / " + crop.type().seasons() + " · 1 unidade";
     }
 
     /** Estado do crescimento: rega pendente, pronta, pausa pelas pragas ou tempo restante (e a seca a 50%). */
