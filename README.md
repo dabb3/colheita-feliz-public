@@ -44,7 +44,7 @@ salva traces quando um cenário falha.
 
 Playwright verifica os fluxos browser existentes em Chromium e os novos cenários de layout em Chromium desktop, WebKit desktop e WebKit com perfil iPhone. Esse perfil simula viewport e toque; não equivale ao Safari real do iOS. Instale os browsers com `npx --prefix web playwright install chromium webkit`. Inicie a API local conforme [ONLINE.md](ONLINE.md), rode os testes com `npm run test:e2e --prefix web`; a suíte já existente com API mock roda com `npm run test:browser --prefix web`.
 
-No macOS, o Safari do iOS Simulator requer Xcode e runtime iOS. Com a API Java local e o cliente servidos, instale Appium/XCUITest e rode o fluxo real:
+No macOS, o Safari do iOS Simulator requer Xcode e runtime iOS. Com a API Java local e o cliente servidos, inicie também `npm run review --prefix web` em outro terminal (porta 5174), instale Appium/XCUITest e rode o fluxo real:
 
 ```sh
 npx --yes appium@2.19.0 driver install xcuitest@9.10.5
@@ -142,7 +142,7 @@ node web/e2e/safari-simulator.mjs --list
 npm run test:safari:simulator --prefix web
 ```
 
-Antes do último comando, deixe PostgreSQL 17, a API Gradle em `127.0.0.1:8080`, o cliente web em `127.0.0.1:5173` e Appium em `127.0.0.1:4723` rodando com o banco descartável. O teste do Simulator usa ações W3C de toque e coordena viewport, status bar e safe area via XCUITest e CSS. A emulação iOS/WebKit e o iPhone Simulator não substituem a validação em Safari num iPhone físico; esse teste precisa de dispositivo real e não é declarado como coberto por CI.
+Antes do último comando, deixe PostgreSQL 17, a API Gradle em `127.0.0.1:8080`, o cliente web em `127.0.0.1:5173` e Appium em `127.0.0.1:4723` rodando com o banco descartável. Inicie também `npm run review --prefix web` em outro terminal, na porta 5174; `E2E_REVIEW_URL` permite outro endereço local para o cenário dos halos. O teste do Simulator usa ações W3C de toque e coordena viewport, status bar e safe area via XCUITest e CSS. A emulação iOS/WebKit e o iPhone Simulator não substituem a validação em Safari num iPhone físico; esse teste precisa de dispositivo real e não é declarado como coberto por CI.
 
 ### WebKit móvel e referências visuais
 

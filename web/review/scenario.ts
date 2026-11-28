@@ -130,7 +130,7 @@ const farm = {
     id,
     stage,
     status: params.get("hungry") === "1" ? "HUNGRY" :
-      id === "abelha" ||
+      (id === "abelha" && params.get("ready") !== "1") ||
       catalog.animals.find((a) => a.id === id)?.kind === "PROTECTOR" ||
       stage !== "ADULT"
         ? "PRODUCING"

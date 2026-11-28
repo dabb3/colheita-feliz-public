@@ -13,11 +13,23 @@ class AnimalTest {
         for (var type : game.animalTypes()) {
             if (type.kind() != AnimalType.Kind.PROTECTOR) continue;
             var before = game.snapshot();
-            assertFalse(game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GOLD).success(), type.id());
+            var refused = game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GOLD);
+            assertFalse(refused.success(), type.id());
+            assertEquals(type.name() + " não é vendido por ouro.", refused.message());
             assertEquals(before, game.snapshot());
             assertEquals(java.util.Set.of(br.com.colheitafeliz.domain.economy.Currency.GREEN), type.prices().keySet());
             assertTrue(game.buyAnimal(type, br.com.colheitafeliz.domain.economy.Currency.GREEN).success(), type.id());
         }
+    }
+    @Test void supportedAnimalCurrencyWithInsufficientBalanceKeepsTheBalanceMessage() {
+        var game = rich(new ManualClock());
+        var green = br.com.colheitafeliz.domain.economy.Currency.GREEN;
+        game.wallet().debit(green, game.wallet().balance(green));
+        var before = game.snapshot();
+        var result = game.buyAnimal(game.animalType("cachorro-robo"), green);
+        assertFalse(result.success());
+        assertEquals("Moedas insuficientes.", result.message());
+        assertEquals(before, game.snapshot());
     }
     static GameState rich(ManualClock clock) {
         var game = new GameState(clock::instant, clock, CropCatalogLoader.load(), bound -> bound - 1);

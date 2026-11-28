@@ -569,7 +569,9 @@ public final class GameState {
             return report(ActionResult.fail(known.name() + " libera no nível " + known.requiredLevel() + "."));
         if (barn.full(known)) return report(ActionResult.fail("Limite do cercado: " + known.max() + " por tipo."));
         BigDecimal price = known.prices().get(Objects.requireNonNull(currency));
-        if (price == null || wallet.balance(currency).compareTo(price) < 0)
+        if (price == null)
+            return report(ActionResult.fail(known.name() + " não é vendido por " + currencyName(currency) + "."));
+        if (wallet.balance(currency).compareTo(price) < 0)
             return report(ActionResult.fail("Moedas insuficientes."));
         Animal animal = Animal.acquire(known, new ItemLot(known.id(), currency, price, 1, false)
                 .withAnimalSale(known.saleTerms(currency)), realNow(), now());

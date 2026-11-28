@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { viewportPointToScreen } from './safari-coordinates.mjs';
 import { requireReleasedPanPointerPair } from './safari-events.mjs';
 import { createWebDriverRequester, requireFinitePoint, requireTouchPoint } from './safari-webdriver.mjs';
+import { verifyAnimalHalos } from './animal-halos.mjs';
 
 const appium = process.env.APPIUM_URL ?? 'http://127.0.0.1:4723';
 const appUrl = process.env.E2E_APP_URL ?? 'http://127.0.0.1:5173';
@@ -372,6 +373,13 @@ try {
   await screenshot('farm-after-reload');
   result.javascriptErrors = [...errorsBeforeReload, ...(await execute('return window.__iosTestErrors ?? []')).value];
   assert.deepEqual(result.javascriptErrors, [], 'no unexpected JavaScript exceptions');
+  result.animalHalos = await verifyAnimalHalos({
+    open: url => call('/url', 'POST', {url}),
+    execute: async (script, args = []) => (await execute(script, args)).value,
+    // Control the renderer's media-query input only inside the isolated fixture.
+    reducedMotion: reduced => execute('window.__animalHalos.reduced=arguments[0]', [reduced]),
+    screenshot: name => screenshot(`animal-halo-${name}`),
+  }, process.env.E2E_REVIEW_URL ?? 'http://127.0.0.1:5174');
   console.log('Safari iOS Simulator flows passed.');
 } catch (error) {
   result.error = error.message;

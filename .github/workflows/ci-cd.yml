@@ -67,6 +67,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium webkit
           npm run test:browser
+          npm run test:halos
 
       - name: Save Linux visual references for review
         if: always()
@@ -76,6 +77,8 @@ jobs:
           path: |
             web/e2e/farm.spec.ts-snapshots/*linux.png
             web/test-results/
+            web/halo-test-results/
+            web/halo-playwright-report/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -348,6 +351,7 @@ jobs:
           api_pid=
           web_pid=
           appium_pid=
+          review_pid=
           stop_process_tree() {
             local parent="$1" child
             while IFS= read -r child; do
@@ -357,6 +361,7 @@ jobs:
           }
           cleanup() {
             [ -z "$appium_pid" ] || kill "$appium_pid" 2>/dev/null || true
+            [ -z "$review_pid" ] || stop_process_tree "$review_pid"
             [ -z "$web_pid" ] || kill "$web_pid" 2>/dev/null || true
             [ -z "$api_pid" ] || stop_process_tree "$api_pid"
             [ -z "$appium_pid" ] || wait "$appium_pid" 2>/dev/null || true
@@ -371,12 +376,14 @@ jobs:
           api_pid=$!
           npm run serve --prefix web > web/test-results/safari-simulator/web.log 2>&1 &
           web_pid=$!
+          npm run review --prefix web > web/test-results/safari-simulator/animal-review.log 2>&1 &
+          review_pid=$!
           npx --yes appium@2.19.0 driver install xcuitest@9.10.5
           npx --yes appium@2.19.0 --address 127.0.0.1 --port 4723 > web/test-results/safari-simulator/appium.log 2>&1 &
           appium_pid=$!
           ready=0
           for _ in {1..60}; do
-            if curl --fail --silent http://127.0.0.1:8080/health >/dev/null && curl --fail --silent http://127.0.0.1:5173/ >/dev/null && curl --fail --silent http://127.0.0.1:4723/status >/dev/null; then ready=1; break; fi
+            if curl --fail --silent http://127.0.0.1:8080/health >/dev/null && curl --fail --silent http://127.0.0.1:5173/ >/dev/null && curl --fail --silent http://127.0.0.1:5174/ >/dev/null && curl --fail --silent http://127.0.0.1:4723/status >/dev/null; then ready=1; break; fi
             sleep 1
           done
           if [ "$ready" -ne 1 ]; then
