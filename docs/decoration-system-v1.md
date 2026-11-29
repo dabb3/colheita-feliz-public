@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Tasks 1–3.1 aprovadas; **Task 4 (coleção Mundo dos Doces) em entrega local**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
+> **Estado:** Tasks 1–4 aprovadas visualmente; **Task 4.1 (validação final) em entrega local**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -562,27 +562,76 @@ Transparência e posicionamento ok nas capturas; **sem alteração dos PNGs apro
 | `:core:test` | ok |
 | `npm test` | 452 pass / 0 fail |
 | `tsc --noEmit` / `build:local` | ok; SHA-256 dos 4 PNGs idênticos no dist |
-| Playwright `farm.spec` Chromium + WebKit mobile | 14 pass / 9 skip; **1 fail ambiental** `shop-mobile-large` (297 px, Loja — fora de decorações; baselines **não** atualizadas) |
+| Playwright `farm.spec` Chromium + WebKit mobile | ver Task 4.1 (corrigido) |
 | Playwright `layout.spec` Chromium + WebKit desktop | ok com API `:8080` |
-
-### Testes não executados
-
-| Item | Justificativa |
-|---|---|
-| Safari iOS Simulator | Ambiente Windows; não provisionado |
-| `layout.spec` projetos iPhone | Não pedidos como bloqueio; desktop Chromium/WebKit cobertos |
-| CI remota / push | Proibido nesta entrega |
 
 ### Commits locais (Task 4)
 
 1. `b391996` — Adiciona assets oficiais Mundo dos Doces.
 2. `433d531` — Integra catálogo do servidor e catálogo visual Mundo dos Doces.
 3. `2d9aff6` — Adiciona testes integrados da coleção Mundo dos Doces.
-4. *(este commit)* — Documenta Task 4.
+4. `8ccbda4` — Documenta Task 4.
 
 Author/Committer: `Lucas <92616676+dabb3@users.noreply.github.com>`.
 
-### Confirmações obrigatórias
+---
+
+## 14. Task 4.1 — Validação final da primeira coleção
+
+### Diagnóstico `shop-mobile-large` (297 px)
+
+| Hipótese | Evidência |
+|---|---|
+| Preexistente em `fcf9188` | **Não.** Worktree isolado em `fcf9188` + mesmos Playwright/WebKit/viewport: **pass**. |
+| Ambiental / intermitente | **Não.** Falha estável na branch; passa estável na base. |
+| Introduzida pelo projeto | **Sim.** CSS Task 3.1 `body:has(#modal[open]) #game .camera-controls{visibility:hidden}` escondia zoom em **qualquer** modal (incl. Loja). Diff concentrado em ~380–420×660–740 (botões de câmera). |
+
+**Correção:** classe `decorations-dialog` no modal Decorações; seletor `body:has(#modal.decorations-dialog[open]) …`. Baselines **não** alteradas. Após rebuild: `farm.spec` shop **pass**.
+
+### Evidências visuais (coleção temática completa)
+
+`web/test-results/decoration-task4.1/` + ZIP `decoration-task4.1-evidencias.zip` (gitignored).
+
+Estado efetivo nas capturas Mundo:
+
+- `activeBackgroundId = mundo_dos_doces`
+- `activeMainHouseId = mundo_dos_doces`
+- `activeDogHouseId = mundo_dos_doces`
+- `activeFenceId = mundo_dos_doces`
+
+Desktop Chromium + mobile WebKit: dia/tarde/noite; menu Casinhas com item Mundo; câmera mobile na cerca; disponível / confirmação / ouro insuficiente / adquirido+equipado; visita.
+
+### Validação API real (sem mock de compra/equip)
+
+1. Integração HTTP `mundoDosDocesHttpRoundTripKeepsSameItemIdIndependentPerCategory` — compra 750k+250k+350k, duplicata, equip clássico/reaplicar, visita, restart store.
+2. Script `web/scripts/decoration-real-api-flow.mjs` contra API `:8080` + Postgres local: desconto total 1.350.000 (2000000→650000), ownership independente por categoria com mesmo `itemId`, persistência após GET.
+
+### Safari iOS Simulator (pendente — Windows)
+
+Em macOS, com API local e build web:
+
+```bash
+npm run build:local --prefix web
+AUTH_MODE=development HOST=127.0.0.1 DATABASE_URL=jdbc:postgresql://127.0.0.1:55439/colheita_local \
+  DATABASE_USER=postgres ALLOWED_ORIGINS=http://127.0.0.1:5173 ./gradlew :server:run
+npm run test:safari:simulator --prefix web
+```
+
+Não acionar CI remota.
+
+### Testes Task 4.1
+
+| Comando | Resultado |
+|---|---|
+| `:server:test` / `:core:test` | ok |
+| `:server:integrationTest` Decorations* | ok |
+| `npm test` | 453 pass / 0 fail |
+| `tsc` / `build:local` | ok |
+| `farm.spec` Chromium+WebKit | 15 pass / 9 skip |
+| `layout.spec` Chromium+WebKit desktop | ok (API `:8080`) |
+| Safari iOS Simulator | pendente (host Windows) |
+
+### Confirmações
 
 - **DESKTOP: SEM NOVAS IMPLEMENTAÇÕES**
 - **PUSH: NÃO REALIZADO**
@@ -590,8 +639,16 @@ Author/Committer: `Lucas <92616676+dabb3@users.noreply.github.com>`.
 - **MERGE: NÃO REALIZADO**
 - **DEPLOY: NÃO REALIZADO**
 
-### Riscos / pendências
+### Commits locais (Task 4.1)
 
-- Preços 750k/250k/350k são **propostos locais** até confirmação do proprietário.
-- Baseline `shop-mobile-large-webkit-mobile-large-win32.png` diverge 297 px na Loja (não tocada); preservar as 12 imagens de referência.
+1. `b6b62ec` — Corrige regressão shop-mobile-large nos controles de câmera.
+2. `9fe1149` — Adiciona evidências e validação HTTP da Task 4.1.
+3. *(este commit)* — Documenta Task 4.1.
+
+ZIP evidências: `C:\Users\lcsc2\Downloads\decoration-task4.1-evidencias.zip` (também em `web/test-results/`, gitignored).
+
+### Pendências
+
+- Preços definitivos do proprietário.
+- Safari iOS Simulator em macOS.
 - Aguardar revisão antes de outra coleção ou publicação.
