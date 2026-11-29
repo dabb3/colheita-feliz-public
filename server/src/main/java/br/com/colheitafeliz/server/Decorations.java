@@ -26,7 +26,8 @@ final class Decorations {
             available(Category.MAIN_HOUSE, "test_main_house", "Casa teste", "750000"),
             available(Category.DOG_HOUSE, "test_dog_house", "Casinha teste", "250000"),
             available(Category.FENCE, "test_fence", "Cerca teste", "350000"));
-    private static final ThreadLocal<Boolean> FIXTURES = ThreadLocal.withInitial(() -> false);
+    /** Flag de processo para testes; não usar ThreadLocal — compras concorrentes rodam em outras threads. */
+    private static final java.util.concurrent.atomic.AtomicBoolean FIXTURES = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     enum Category {
         MAIN_HOUSE, DOG_HOUSE, FENCE;
@@ -93,10 +94,10 @@ final class Decorations {
     private Decorations() {}
 
     static void installTestFixtures() { FIXTURES.set(true); }
-    static void clearTestFixtures() { FIXTURES.remove(); }
+    static void clearTestFixtures() { FIXTURES.set(false); }
 
     static List<Item> items() {
-        if (!Boolean.TRUE.equals(FIXTURES.get())) return PRODUCTION;
+        if (!FIXTURES.get()) return PRODUCTION;
         var all = new ArrayList<>(PRODUCTION);
         all.addAll(TEST_FIXTURES);
         return List.copyOf(all);
