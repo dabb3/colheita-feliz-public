@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Task 1 e Task 2 aprovadas; **Task 3 (interface web) concluída localmente — aguarda revisão**.
+> **Estado:** Tasks 1–3 aprovadas; **Task 3.1 (refinamento visual) em entrega local**. Assets oficiais ainda não iniciados.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -481,3 +481,28 @@ Evidência: quatro abas; Cenários com Dia/Tarde/Noite; cerca composta (mourão+
 - Itens pagos de casa/cerca aguardam PNGs oficiais + preços aprovados.
 - `layout.spec` continua dependente de API local.
 - Task 4 desktop permanece fora do escopo WEB ONLY.
+
+---
+
+## 12. Task 3.1 — Refinamento visual
+
+### Ajustes
+
+| Item | Mudança |
+|---|---|
+| Abas desktop | Grid 1×4 (mesma linha) |
+| Abas mobile | Grid 2×2; rótulo curto `Casinhas` (aria-label completo) |
+| Prévia cerca | 3 mourões + 2 segmentos × 2 trilhos; só menu; cena intacta |
+| Navegação | Setas ocultas/`is-single` com 1 item |
+| Legenda | Heading em grid; contraste maior; zoom inerte com modal aberto |
+| Script | `web/scripts/decoration-menu-shots.mjs` + `npm run shots:decorations` |
+
+### Playwright farm — 4 skips (Chromium+WebKit desktop)
+
+1. Background animation — só `chromium-desktop`.
+2. Placeholder de fundo — só `chromium-desktop`.
+3–4. Baselines visuais mobile — só `webkit-mobile-large` (skip nos dois projetos desktop).
+
+### Pré-requisito `layout.spec`
+
+API de desenvolvimento em `http://127.0.0.1:8080` com `GET /health` → `{ "development": true }` (login “Testar como Alice”). O `webServer` do Playwright sobe só `:5173`.
