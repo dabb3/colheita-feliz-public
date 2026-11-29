@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Task 1 (servidor) aprovada; Task 2 (catálogo visual + render web) em execução.
+> **Estado:** Task 1 e Task 2 aprovadas; **Task 3 (interface web) concluída localmente — aguarda revisão**.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -295,16 +295,16 @@ Não modificar produção remota, migrations manuais no Supabase hospedado, nem 
 
 ### Web
 
-- [ ] Abas isolam índices/confirmação por categoria
-- [ ] Cena usa ids da fazenda visitada
-- [ ] Fallback asset/id desconhecido
-- [ ] Cache de prévia não explode com troca rápida de aba
-- [ ] Regressão fundos (`background-catalog`, `lifecycle`, `scene`)
+- [x] Abas isolam índices/confirmação por categoria
+- [x] Cena usa ids da fazenda visitada (Task 2)
+- [x] Fallback asset/id desconhecido
+- [x] Cache de prévia não explode com troca rápida de aba
+- [x] Regressão fundos (`background-catalog`, `lifecycle`, `scene`)
 
 ### Desktop / visual
 
-- [ ] `visualReview` sem regressão de referência quando só clássico
-- [ ] Com textura injetada (fixture de teste), posições iguais
+- [ ] `visualReview` sem regressão de referência quando só clássico — **fora do escopo WEB ONLY**
+- [ ] Com textura injetada (fixture de teste), posições iguais — **fora do escopo WEB ONLY**
 
 ### Matriz manual pós-assets
 
@@ -349,20 +349,17 @@ Nenhum commit desta lista (exceto o plano) antes da aprovação.
 - [ ] Green: resolução de path; cerca usa par do pack ativo
 - [ ] Commit local
 
-### Task 3: Menu Decorações com categorias
+### Task 3: Menu Decorações com categorias — ENTREGUE (web only)
 
-**Files:** `main.ts`, CSS se necessário, `lifecycle.test.ts`, e2e
+**Files:** `web/src/decoration-menu.ts`, `decoration-catalog.ts` (fixtures visuais de teste), `main.ts`, `style.css`, `web/test/decoration-menu.test.ts`, `decoration-catalog.test.ts`, `lifecycle.test.ts`
 
-- [ ] Red: abas e ações por categoria
-- [ ] Green: UI + wiring `BUY_/EQUIP_DECORATION`
-- [ ] Commit local
+- [x] Red: abas e ações por categoria
+- [x] Green: UI + wiring `BUY_/EQUIP_DECORATION` / preservação `BUY_/EQUIP_BACKGROUND`
+- [x] Commit local (sem push)
 
-### Task 4: Desktop texture swap
+### Task 4: Desktop texture swap — FORA DO ESCOPO WEB ONLY
 
-**Files:** `GameAssets.java`, `Scenery.java`, `Pen.java`, teste visual pontual
-
-- [ ] Green: clássico default; swap sem mudar âncoras
-- [ ] Commit local
+**Cancelada / não aplicar nesta V1.** Decisão WEB ONLY: sem `Scenery`/`Pen`/`GameAssets`/`FarmRenderer`.
 
 ### Task 5: Assets oficiais + preços
 
@@ -394,3 +391,93 @@ O proprietário confirma:
 3. Itens pagos só após PNGs oficiais.
 4. Preços de casa/casinha/cerca aguardam aprovação explícita.
 5. Autorização para iniciar a Task 1.
+
+---
+
+## 11. Task 3 — Interface web (entrega)
+
+### Arquitetura da interface
+
+```
+Decorações modal
+├── tablist: Cenários | Casas | Casas do cachorro | Cercas
+├── Cenários → BACKGROUND_PACKS + BUY_/EQUIP_BACKGROUND (inalterado)
+└── MAIN_HOUSE | DOG_HOUSE | FENCE
+    ├── buildingDecorationItems(farm, category)   // servidor = autoridade comercial
+    ├── preview via decoration-catalog paths     // cliente = só assets
+    ├── fence = composição mourão+trilho
+    └── BUY_DECORATION / EQUIP_DECORATION
+```
+
+- Catálogo do servidor decide nome, preço, moeda, disponibilidade, propriedade e ativo.
+- Whitelist visual (`hasVisualDecoration`) esconde ids sem arte conhecida, salvo ownership prévio (fallback clássico).
+- `*_ref` oculto para compra; ownership antigo preservado.
+- Fixtures `test_*` só com `installVisualTestFixtures()` (testes); produção não instala.
+- Dia/Tarde/Noite exclusivo de Cenários.
+- Visita: botão Decorações oculto; `decorations()` no-op se `visited`.
+- Ações desabilitadas enquanto `busy` / `api.pending`.
+
+### Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `web/src/decoration-menu.ts` | Itens do carrossel por categoria + rótulos de aba |
+| `web/src/decoration-catalog.ts` | Fixtures visuais de teste + `hasVisualDecoration` |
+| `web/src/main.ts` | Abas, prévia, confirmação, buy/equip |
+| `web/style.css` | Abas + composição de cerca |
+| `web/test/decoration-menu.test.ts` | Visibilidade, clássico, refs, snapshots antigos |
+| `web/test/lifecycle.test.ts` | Fluxos UI Cenários + casas/cercas |
+| `web/test/decoration-catalog.test.ts` | Fixtures opt-in |
+
+### Investigação E2E — “Testar como Alice”
+
+| Hipótese | Resultado |
+|---|---|
+| Regressão do Decoration System | **Não.** `e2e/farm.spec.ts` (mock em `:8080`) passa Chromium + WebKit. |
+| `layout.spec.ts` sem API | **Sim — ambiental.** `beforeEach` clica “Testar como Alice” sem `page.route`; o cliente precisa de `GET http://127.0.0.1:8080/health` com `development: true`. Sem servidor local, o botão de login de desenvolvimento não aparece / o clique estoura timeout. |
+| webServer Playwright | Sobe só `npm run serve` em `:5173` (assets estáticos). **Não** sobe a API Java. |
+| Auth / PostgreSQL / env do projeto | Só necessários para `layout.spec` com API real; `farm.spec` isola com mock. |
+| Seletores / imagens de referência | Não alterados para mascarar. 12 baselines existentes preservadas. |
+
+Comparação isolada com `fcf9188` não foi necessária após confirmar que `farm.spec` na branch atual passa e o padrão de `layout.spec` (API viva) já existia na base.
+
+**Decisão:** não remover testes, não inflar timeouts, não tocar baselines. Prosseguir com unitários + `farm.spec`. `layout.spec` / Safari iOS Simulator pendentes de ambiente com API em `:8080`.
+
+### Capturas
+
+Geradas em `web/test-results/decoration-task3/` (gitignored):
+
+- `desktop-chromium-{cenarios,casas,cachorro,cercas}.png`
+- `mobile-webkit-{cenarios,casas,cachorro,cercas}.png`
+
+Evidência: quatro abas; Cenários com Dia/Tarde/Noite; cerca composta (mourão+trilho); clássico equipado.
+
+### Testes executados
+
+| Comando | Resultado |
+|---|---|
+| `npm test` (web) | 451 pass / 0 fail |
+| `tsc --noEmit` / `build:local` | ok |
+| Playwright `farm.spec` Chromium + WebKit | 8 pass / 4 skip (projetos/cenários esperados) |
+
+### Testes não executados
+
+| Item | Justificativa |
+|---|---|
+| `layout.spec` Chromium/WebKit/iPhone | Requer API `:8080`; ambiental; não mascarado |
+| Safari iOS Simulator | Ambiente não provisionado nesta entrega |
+| Compra E2E de pack pago real | Sem assets oficiais; coberto por fixtures unitárias |
+
+### Confirmações obrigatórias
+
+- **DESKTOP: SEM NOVAS IMPLEMENTAÇÕES**
+- **PUSH: NÃO REALIZADO**
+- **PULL REQUEST: NÃO CRIADO**
+- **MERGE: NÃO REALIZADO**
+- **DEPLOY: NÃO REALIZADO**
+
+### Limitações / pendências
+
+- Itens pagos de casa/cerca aguardam PNGs oficiais + preços aprovados.
+- `layout.spec` continua dependente de API local.
+- Task 4 desktop permanece fora do escopo WEB ONLY.
