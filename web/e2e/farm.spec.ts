@@ -197,3 +197,40 @@ test('deterministic mobile visual baselines cover farm, zoom, shop, deposit and 
   await expect(page.locator('#plant-health')).toBeVisible();
   await expect(page).toHaveScreenshot('plant-popup-mobile-large.png', screenshot);
 });
+
+test('paused fake clock keeps the farm painted after a mobile backing-store clear', async ({page}, testInfo) => {
+  test.skip(testInfo.project.name !== 'webkit-mobile-large', 'Regression targets the same WebKit mobile profile as the visual baselines.');
+  await page.clock.install({time: new Date('2026-11-21T15:00:00Z')});
+  const api = await farmApi(page);
+  await login(page);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  await page.clock.pauseAt(new Date('2026-11-21T15:00:10Z'));
+  Object.assign(api.farm.tiles[0], {state: 'GROWING', cropId: 'nabo', stage: 1, watered: true,
+    remainingSeconds: 900, nominalRemainingSeconds: 900});
+  await page.reload();
+  await expect(page.locator('#game')).toBeVisible();
+  await page.clock.runFor(100);
+  await page.waitForLoadState('networkidle');
+  const painted = () => page.locator('#farm').evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!;
+    const {width, height} = canvas;
+    let opaque = 0, total = 0;
+    for (let y = 0; y < height; y += 48) for (let x = 0; x < width; x += 48) {
+      total++;
+      if (ctx.getImageData(x, y, 1, 1).data[3] > 10) opaque++;
+    }
+    return opaque / total;
+  });
+  await expect.poll(painted).toBeGreaterThan(0.5);
+  // Simulate the camera reassigning the backing store while rAF stays frozen.
+  await page.locator('#farm').evaluate((canvas: HTMLCanvasElement) => {
+    const next = canvas.width === 3200 ? 1600 : 3200;
+    canvas.width = next;
+    canvas.height = Math.round(next * 900 / 1600);
+    canvas.dispatchEvent(new Event('backingstorechange'));
+  });
+  expect(await painted()).toBeGreaterThan(0.5);
+});

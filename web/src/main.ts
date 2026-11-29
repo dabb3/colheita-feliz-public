@@ -10,7 +10,9 @@ import {takeInvite} from './invite-url.ts';
 import {renderWallet,control,text,image,renderDailyAllowance,friendAvatar,vipBadge} from './ui.ts';
 import {renderGiftComposer,renderLoginRewards,giftLimit,type GiftComposerState} from './ui-panels.ts';
 import {BACKGROUND_PACKS,backgroundPath,DEFAULT_BACKGROUND,type Period} from './background-catalog.ts';
+import {buildingDecorationItems,decorationTabLabel,decorationTabShortLabel,type DecorationTab} from './decoration-menu.ts';
 import {DecorationImageCache,LatestDecorationPreview} from './decoration-images.ts';
+import {createFencePreview,type FencePreview} from './decoration-fence-preview.ts';
 import {fertilizerDuration,seedGrowthLabel,CROP_TIME_NOTICE,cropTimingText,purchaseQuantity} from './ui-presentation.ts';
 import {PROTECTED_ICON,notificationCount,renderNotifications} from './notifications.ts';
 import {renderAwayReport,startAwayLeaves} from './away-report.ts';
@@ -36,10 +38,17 @@ let giftReturn:{friendId:string;scroll:number}|undefined;
 let calendarContext:{root:HTMLElement;client:ApiClient;session:number;dialog:number;phase:'ready'|'sending'|'unknown'|'error';message?:string;anchorServer:number;anchorClient:number;resetAt:string;checkedResetAt?:string;refreshing?:boolean}|undefined,calendarTimer:number|undefined,ownServerClock:{owner:string;server:number;client:number}|undefined;
 const depositNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 // Carousel position and preview period survive the panel refresh that follows each server reply.
-let decorationIndex=0,decorationPeriod:Period='day',decorationConfirm='';
+let decorationTab:DecorationTab='background',decorationIndex=0,decorationPeriod:Period='day',decorationConfirm='';
 const decorationImages=new DecorationImageCache<HTMLImageElement>(()=>new Image(),8);
 const decorationPreviewRequest=new LatestDecorationPreview(decorationImages);
 let decorationVisibleImage:HTMLImageElement|undefined,decorationVisiblePath='',decorationVisibleOwner='';
+let decorationFencePreview:HTMLElement|undefined;
+let activeFencePreview:FencePreview|undefined;
+function clearDecorationPreviews(){
+ activeFencePreview?.dispose();activeFencePreview=undefined;
+ decorationPreviewRequest.cancel();decorationImages.clear();
+ decorationVisibleImage=undefined;decorationVisiblePath='';decorationVisibleOwner='';decorationFencePreview=undefined;
+}
 const depositPriceNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
 const login=element('login');
 const {invite:inviteFromUrl,cleaned:cleanedUrl}=takeInvite(location.href);
@@ -138,7 +147,7 @@ async function fadeSoldDepositRows(fields:CommandFields,farm:Farm){
 }
 let missionsTimer:number|undefined;
 function stopCalendar(){window.clearInterval(calendarTimer);calendarTimer=undefined;calendarContext=undefined;}
-function dialog(title:string){stopEvents();stopCalendar();giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;modal.classList.remove('bite-dialog');modal.removeAttribute('aria-describedby');dialogGeneration++;refreshDialog=undefined;closeHealth();element('modal-title').textContent=title;modal.classList.toggle('shop-dialog',title==='Loja');modal.classList.toggle('deposit-dialog',title==='Depósito');modal.classList.toggle('settings-dialog',title==='Ajustes');modal.classList.toggle('missions-dialog',title==='Tarefas');modal.classList.toggle('away-dialog',title===AWAY_TITLE);modal.classList.toggle('gift-dialog',title==='Presentear');modal.classList.toggle('login-calendar-dialog',title==='Eventos');if(title!=='Tarefas'){window.clearInterval(missionsTimer);missionsTimer=undefined;}content.className='';content.replaceChildren();content.scrollTop=0;modalFooter.className='';modalFooter.replaceChildren();modalFooter.hidden=true;if(!modal.open)modal.showModal();}
+function dialog(title:string){stopEvents();stopCalendar();giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;modal.classList.remove('bite-dialog');modal.removeAttribute('aria-describedby');dialogGeneration++;refreshDialog=undefined;closeHealth();element('modal-title').textContent=title;modal.classList.toggle('decorations-dialog',title==='Decorações');modal.classList.toggle('shop-dialog',title==='Loja');modal.classList.toggle('deposit-dialog',title==='Depósito');modal.classList.toggle('settings-dialog',title==='Ajustes');modal.classList.toggle('missions-dialog',title==='Tarefas');modal.classList.toggle('away-dialog',title===AWAY_TITLE);modal.classList.toggle('gift-dialog',title==='Presentear');modal.classList.toggle('login-calendar-dialog',title==='Eventos');if(title!=='Decorações')clearDecorationPreviews();if(title!=='Tarefas'){window.clearInterval(missionsTimer);missionsTimer=undefined;}content.className='';content.replaceChildren();content.scrollTop=0;modalFooter.className='';modalFooter.replaceChildren();modalFooter.hidden=true;if(!modal.open)modal.showModal();}
 const shownBites=new Set<string>();
 function showBite(reply:Reply,actionName?:string){
  if(actionName!=='STEAL'||reply.theftOutcome?.kind!=='BITTEN'||!reply.farm||reply.farm.owner!==own?.owner)return false;
@@ -275,7 +284,7 @@ function avatarSettings(){
  }
  if(!googlePhoto)paragraph('A foto do Google não está disponível nesta sessão.');
 }
-async function logout(){const suppression=suspendPush(api).catch(()=>{});shopQuantities.clear();stopSocialClock();socialSyncedOwner='';socialInFlightAction=undefined;stopCalendar();ownServerClock=undefined;giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;shownBites.clear();pendingUpdateNotes=[];shownUpdateNotes.clear();notesOwner="";sessionGeneration++;navigationGeneration++;busy=false;music?.pause();api=undefined;own=undefined;visited=undefined;closeScene();sessionStorage.removeItem('colheita:local-user');modal.close();element('game').hidden=true;element('welcome').hidden=false;setLoginStep('login');syncPending();stopEvents();await suppression;if(supabase)await supabase.auth.signOut();}
+async function logout(){const suppression=suspendPush(api).catch(()=>{});shopQuantities.clear();stopSocialClock();socialSyncedOwner='';socialInFlightAction=undefined;stopCalendar();ownServerClock=undefined;giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;shownBites.clear();pendingUpdateNotes=[];shownUpdateNotes.clear();notesOwner="";sessionGeneration++;navigationGeneration++;busy=false;music?.pause();api=undefined;own=undefined;visited=undefined;closeScene();sessionStorage.removeItem('colheita:local-user');clearDecorationPreviews();modal.close();element('game').hidden=true;element('welcome').hidden=false;setLoginStep('login');syncPending();stopEvents();await suppression;if(supabase)await supabase.auth.signOut();}
 function showConnection(message?:string){element('connection').hidden=!message;element('connection').textContent=message??'';}
 function syncPending(){element('pending').hidden=!api?.pending;element<HTMLButtonElement>('retry').disabled=!!api?.busy;paintSocialTools();}
 async function retryPending(context?:NonNullable<typeof giftContext>){
@@ -970,73 +979,153 @@ function weeklyDescription(id:string){return id==='harvest'?'Colha plantas madur
 // Server time keeps the countdown right on a device with a wrong clock; the local clock is only a fallback.
 function weeklyCountdownText(nextResetAt:string){const server=eventNow(),left=Math.max(0,Date.parse(nextResetAt)-(Number.isFinite(server)?server:Date.now()));if(!Number.isFinite(left))return '';const minutes=Math.ceil(left/60_000),days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60);return `faltam ${days?`${days}d `:''}${hours}h ${minutes%60}min`;}
 function decorations(open=false,focusKey?:string){
- if(open){decorationIndex=Math.max(0,BACKGROUND_PACKS.findIndex(pack=>pack.id===(own?.activeBackgroundId??DEFAULT_BACKGROUND)));decorationPeriod=periodAt(new Date());decorationConfirm='';}
+ if(visited)return;
+ if(open){
+  decorationTab='background';
+  decorationIndex=Math.max(0,BACKGROUND_PACKS.findIndex(pack=>pack.id===(own?.activeBackgroundId??DEFAULT_BACKGROUND)));
+  decorationPeriod=periodAt(new Date());decorationConfirm='';
+  activeFencePreview?.dispose();activeFencePreview=undefined;
+  decorationVisibleImage=undefined;decorationVisiblePath='';decorationFencePreview=undefined;
+ }
  dialog('Decorações');refreshDialog=()=>decorations();
- const pack=BACKGROUND_PACKS[decorationIndex],owned=new Set(own?.ownedBackgroundIds??[DEFAULT_BACKGROUND]),active=(own?.activeBackgroundId??DEFAULT_BACKGROUND)===pack.id,price=Number(own?.backgroundPrice??1_000_000),isDefault=pack.id===DEFAULT_BACKGROUND;
+ const tabs=document.createElement('div');tabs.className='tabs decoration-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Categorias de decoração');tabs.setAttribute('aria-orientation','horizontal');
+ const tabIds:DecorationTab[]=['background','MAIN_HOUSE','DOG_HOUSE','FENCE'];
+ for(const id of tabIds){
+  const tab=button('',()=>{if(decorationTab===id)return;decorationTab=id;decorationConfirm='';decorationIndex=0;if(id==='background')decorationIndex=Math.max(0,BACKGROUND_PACKS.findIndex(pack=>pack.id===(own?.activeBackgroundId??DEFAULT_BACKGROUND)));else{const items=buildingDecorationItems(own,id);const active=items.findIndex(item=>item.active);decorationIndex=Math.max(0,active);}decorations(false,`decoration-tab:${id}`);},tabs,`decoration-tab:${id}`);
+  const full=document.createElement('span');full.className='decoration-tab-full';full.textContent=decorationTabLabel(id);
+  const short=document.createElement('span');short.className='decoration-tab-short';short.textContent=decorationTabShortLabel(id);short.setAttribute('aria-hidden','true');
+  tab.replaceChildren(full,short);
+  tab.className='shop-tab';tab.id=`decoration-tab-${id}`;tab.setAttribute('role','tab');tab.setAttribute('aria-label',decorationTabLabel(id));tab.setAttribute('aria-selected',String(decorationTab===id));tab.setAttribute('aria-controls','decoration-panel');tab.tabIndex=decorationTab===id?0:-1;
+ }
+ enableTabNavigation(tabs);content.append(tabs);
+ const panel=document.createElement('div');panel.id='decoration-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',`decoration-tab-${decorationTab}`);panel.tabIndex=0;content.append(panel);
+ if(decorationTab==='background')renderBackgroundDecorations(panel,focusKey);
+ else renderBuildingDecorations(panel,decorationTab,focusKey);
+ if(focusKey)[...content.querySelectorAll<HTMLElement>('[data-focus-key]')].find(node=>node.dataset.focusKey===focusKey)?.focus({preventScroll:true});
+}
+function renderBackgroundDecorations(panel:HTMLElement,focusKey?:string){
+ const packs=BACKGROUND_PACKS;if(!packs.length){panel.append(text('p','Nenhum cenário disponível.','muted'));return;}
+ decorationIndex=((decorationIndex%packs.length)+packs.length)%packs.length;
+ const pack=packs[decorationIndex],owned=new Set(own?.ownedBackgroundIds??[DEFAULT_BACKGROUND]),active=(own?.activeBackgroundId??DEFAULT_BACKGROUND)===pack.id,price=Number(own?.backgroundPrice??1_000_000),isDefault=pack.id===DEFAULT_BACKGROUND;
  const carousel=document.createElement('section');carousel.className='decoration-carousel';carousel.setAttribute('aria-roledescription','carrossel');carousel.setAttribute('aria-label','Fundos da fazenda');carousel.tabIndex=0;
- const move=(step:number)=>{decorationIndex=(decorationIndex+step+BACKGROUND_PACKS.length)%BACKGROUND_PACKS.length;decorationConfirm='';decorations(false,step<0?'decoration-prev':'decoration-next');};
- carousel.onkeydown=(event:KeyboardEvent)=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1);}};
- const stage=document.createElement('div');stage.className='decoration-stage';
- const prev=button('‹',()=>move(-1),stage,'decoration-prev');prev.className='decoration-arrow';prev.setAttribute('aria-label','Fundo anterior');
- // Keep the decoded bitmap from the previous slide visible until the next one is ready.
+ const multi=packs.length>1;
+ const move=(step:number)=>{if(!multi)return;decorationIndex=(decorationIndex+step+packs.length)%packs.length;decorationConfirm='';decorations(false,step<0?'decoration-prev':'decoration-next');};
+ carousel.onkeydown=(event:KeyboardEvent)=>{if(!multi)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1);}};
+ const stage=document.createElement('div');stage.className=`decoration-stage${multi?'':' is-single'}`;
+ const prev=button('‹',()=>move(-1),stage,'decoration-prev');prev.className='decoration-arrow';prev.setAttribute('aria-label','Fundo anterior');prev.hidden=!multi;prev.disabled=!multi;
  const currentOwner=own?.owner??'',previewPath=`/assets/${backgroundPath(pack.id,decorationPeriod)}`;
  const previewAlt=`${pack.name}, ${decorationPeriod==='day'?'dia':decorationPeriod==='sunset'?'tarde':'noite'}`;
  const previous=decorationVisibleOwner===currentOwner?decorationVisibleImage:undefined;
  const placeholder=document.createElement('div');placeholder.className='decoration-preview-placeholder';placeholder.setAttribute('role','img');placeholder.setAttribute('aria-label','Prévia carregando');
- let shown:HTMLElement=previous??placeholder;
- stage.append(shown);
+ let shown:HTMLElement=previous??placeholder;stage.append(shown);
  const previewStatus=document.createElement('div');previewStatus.className='decoration-preview-status';previewStatus.setAttribute('role','status');previewStatus.textContent='Carregando prévia…';stage.append(previewStatus);
+ const next=button('›',()=>move(1),stage,'decoration-next');next.className='decoration-arrow';next.setAttribute('aria-label','Próximo fundo');next.hidden=!multi;next.disabled=!multi;
+ carousel.append(stage);panel.append(carousel);
  const panelGeneration=dialogGeneration;
- const current=()=>dialogGeneration===panelGeneration&&modal.open&&content.contains(stage)&&own?.owner===currentOwner;
+ const current=()=>dialogGeneration===panelGeneration&&modal.open&&content.contains(stage)&&own?.owner===currentOwner&&decorationTab==='background';
  const warmNeighbors=()=>{
-  const left=BACKGROUND_PACKS[(decorationIndex+BACKGROUND_PACKS.length-1)%BACKGROUND_PACKS.length];
-  const right=BACKGROUND_PACKS[(decorationIndex+1)%BACKGROUND_PACKS.length];
-  decorationImages.preload([
-   ...(['day','sunset','night'] as const).map(period=>`/assets/${backgroundPath(pack.id,period)}`),
-   `/assets/${backgroundPath(left.id,decorationPeriod)}`,
-   `/assets/${backgroundPath(right.id,decorationPeriod)}`
-  ]);
+  const left=packs[(decorationIndex+packs.length-1)%packs.length],right=packs[(decorationIndex+1)%packs.length];
+  decorationImages.preload([...(['day','sunset','night'] as const).map(period=>`/assets/${backgroundPath(pack.id,period)}`),`/assets/${backgroundPath(left.id,decorationPeriod)}`,`/assets/${backgroundPath(right.id,decorationPeriod)}`]);
  };
  const load=()=>{
   previewStatus.className='decoration-preview-status';previewStatus.replaceChildren(document.createTextNode('Carregando prévia…'));previewStatus.hidden=false;
   void decorationPreviewRequest.show(previewPath,image=>{
    if(!current())return;
-   image.className='decoration-preview';image.alt=previewAlt;
-   shown.replaceWith(image);shown=image;
-   decorationVisibleImage=image;decorationVisibleOwner=currentOwner;decorationVisiblePath=previewPath;
+   image.className='decoration-preview';image.alt=previewAlt;shown.replaceWith(image);shown=image;
+   decorationVisibleImage=image;decorationVisibleOwner=currentOwner;decorationVisiblePath=previewPath;decorationFencePreview=undefined;
    previewStatus.hidden=true;warmNeighbors();
-  },()=>{
-   if(!current())return;
-   previewStatus.className='decoration-preview-status is-error';previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));
-   button('Tentar novamente',load,previewStatus);
-  });
+  },()=>{if(!current())return;previewStatus.className='decoration-preview-status is-error';previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));button('Tentar novamente',load,previewStatus);});
  };
- if(previous&&decorationVisiblePath===previewPath){
-  decorationPreviewRequest.cancel();previous.alt=previewAlt;previewStatus.hidden=true;warmNeighbors();
- }else load();
- const next=button('›',()=>move(1),stage,'decoration-next');next.className='decoration-arrow';next.setAttribute('aria-label','Próximo fundo');
- carousel.append(stage);
- const heading=document.createElement('div');heading.className='decoration-heading';heading.append(text('h3',pack.name),text('span',`${decorationIndex+1} / ${BACKGROUND_PACKS.length}`,'decoration-count'));
+ if(previous&&decorationVisiblePath===previewPath){decorationPreviewRequest.cancel();previous.alt=previewAlt;previewStatus.hidden=true;warmNeighbors();}else load();
+ const heading=document.createElement('div');heading.className='decoration-heading';heading.append(text('h3',pack.name),text('span',`${decorationIndex+1} / ${packs.length}`,'decoration-count'));
  const status=isDefault?(active?'Padrão · Equipado':'Padrão'):active?'Equipado':owned.has(pack.id)?'Comprado':'Não comprado';
  heading.append(text('span',status,`decoration-status${active?' active':''}`));carousel.append(heading);
  const periods=document.createElement('div');periods.className='decoration-periods';periods.setAttribute('role','group');periods.setAttribute('aria-label','Prévia do período');
  for(const [id,label]of [['day','Dia'],['sunset','Tarde'],['night','Noite']] as const){const choice=button(label,()=>{decorationPeriod=id;decorations(false,`decoration-period:${id}`);},periods,`decoration-period:${id}`);choice.setAttribute('aria-pressed',String(decorationPeriod===id));}
  carousel.append(periods);
  const actions=document.createElement('div');actions.className='decoration-actions';
+ const pending=!!busy||!!api?.pending;
  if(active)actions.append(text('span','Este é o fundo da sua fazenda.','muted'));
- else if(isDefault||owned.has(pack.id)){const apply=button(isDefault?'Aplicar padrão':'Aplicar',()=>void action({action:'EQUIP_BACKGROUND',itemId:pack.id}),actions,`decoration-apply:${pack.id}`);apply.className='decoration-buy';}
+ else if(isDefault||owned.has(pack.id)){const apply=button(isDefault?'Aplicar padrão':'Aplicar',()=>{if(pending)return;void action({action:'EQUIP_BACKGROUND',itemId:pack.id});},actions,`decoration-apply:${pack.id}`);apply.className='decoration-buy';apply.disabled=pending;}
  else{
   actions.append(text('span',`${depositNumber.format(price)} ouro · dia, tarde e noite`,'decoration-price'));
   if(Number(own?.coins??0)<price){const short=button('Ouro insuficiente',()=>{},actions,`decoration-buy:${pack.id}`);short.className='decoration-buy';short.disabled=true;}
-  else if(decorationConfirm!==pack.id){const buy=button(`Comprar e aplicar · ${depositNumber.format(price)} ouro`,()=>{decorationConfirm=pack.id;decorations(false,`decoration-confirm:${pack.id}`);},actions,`decoration-buy:${pack.id}`);buy.className='decoration-buy';}
+  else if(decorationConfirm!==pack.id){const buy=button(`Comprar e aplicar · ${depositNumber.format(price)} ouro`,()=>{if(pending)return;decorationConfirm=pack.id;decorations(false,`decoration-confirm:${pack.id}`);},actions,`decoration-buy:${pack.id}`);buy.className='decoration-buy';buy.disabled=pending;}
   else{
    actions.append(text('strong',`Gastar ${depositNumber.format(price)} ouro em ${pack.name}? O fundo é aplicado na hora e fica seu.`,'decoration-confirm'));
-   const confirm=button('Confirmar compra',()=>{decorationConfirm='';void action({action:'BUY_BACKGROUND',itemId:pack.id,currency:'GOLD'});},actions,`decoration-confirm:${pack.id}`);confirm.className='decoration-buy';
-   button('Cancelar',()=>{decorationConfirm='';decorations(false,`decoration-buy:${pack.id}`);},actions,`decoration-cancel:${pack.id}`);
+   const confirm=button('Confirmar compra',()=>{if(pending)return;decorationConfirm='';void action({action:'BUY_BACKGROUND',itemId:pack.id,currency:'GOLD'});},actions,`decoration-confirm:${pack.id}`);confirm.className='decoration-buy';confirm.disabled=pending;
+   const cancel=button('Cancelar',()=>{decorationConfirm='';decorations(false,`decoration-buy:${pack.id}`);},actions,`decoration-cancel:${pack.id}`);cancel.disabled=pending;
   }
  }
- carousel.append(actions);content.append(carousel);
- if(focusKey)[...content.querySelectorAll<HTMLElement>('[data-focus-key]')].find(node=>node.dataset.focusKey===focusKey)?.focus({preventScroll:true});
+ carousel.append(actions);void focusKey;
+}
+function renderBuildingDecorations(panel:HTMLElement,category:Exclude<DecorationTab,'background'>,focusKey?:string){
+ const items=buildingDecorationItems(own,category);
+ if(!items.length){panel.append(text('p','Nenhuma decoração disponível nesta categoria.','muted'));return;}
+ decorationIndex=((decorationIndex%items.length)+items.length)%items.length;
+ const item=items[decorationIndex];
+ const carousel=document.createElement('section');carousel.className='decoration-carousel';carousel.setAttribute('aria-roledescription','carrossel');carousel.setAttribute('aria-label',decorationTabLabel(category));carousel.tabIndex=0;
+ const multi=items.length>1;
+ const move=(step:number)=>{if(!multi)return;decorationIndex=(decorationIndex+step+items.length)%items.length;decorationConfirm='';decorations(false,step<0?'decoration-prev':'decoration-next');};
+ carousel.onkeydown=(event:KeyboardEvent)=>{if(!multi)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();move(event.key==='ArrowLeft'?-1:1);}};
+ const stage=document.createElement('div');stage.className=`decoration-stage${multi?'':' is-single'}`;
+ const prev=button('‹',()=>move(-1),stage,'decoration-prev');prev.className='decoration-arrow';prev.setAttribute('aria-label','Item anterior');prev.hidden=!multi;prev.disabled=!multi;
+ const currentOwner=own?.owner??'';
+ const previewKey=item.preview.kind==='fence'?`fence:${item.preview.post}|${item.preview.rail}`:`building:${item.preview.path}`;
+ const previewAlt=item.preview.kind==='fence'?`${item.name}, cerca`:item.name;
+ const placeholder=document.createElement('div');placeholder.className='decoration-preview-placeholder';placeholder.setAttribute('role','img');placeholder.setAttribute('aria-label','Prévia carregando');
+ let shown:HTMLElement=placeholder;stage.append(shown);
+ const previewStatus=document.createElement('div');previewStatus.className='decoration-preview-status';previewStatus.setAttribute('role','status');previewStatus.textContent='Carregando prévia…';stage.append(previewStatus);
+ const next=button('›',()=>move(1),stage,'decoration-next');next.className='decoration-arrow';next.setAttribute('aria-label','Próximo item');next.hidden=!multi;next.disabled=!multi;
+ carousel.append(stage);panel.append(carousel);
+ const panelGeneration=dialogGeneration;
+ const current=()=>dialogGeneration===panelGeneration&&modal.open&&content.contains(stage)&&own?.owner===currentOwner&&decorationTab===category;
+ const showNode=(node:HTMLElement)=>{if(!current())return;node.setAttribute('aria-label',previewAlt);shown.replaceWith(node);shown=node;decorationVisiblePath=previewKey;decorationVisibleOwner=currentOwner;decorationVisibleImage=undefined;decorationFencePreview=item.preview.kind==='fence'?node:undefined;previewStatus.hidden=true;};
+ const load=()=>{
+  previewStatus.className='decoration-preview-status';previewStatus.replaceChildren(document.createTextNode('Carregando prévia…'));previewStatus.hidden=false;
+  if(item.preview.kind==='fence'){
+   decorationPreviewRequest.cancel();
+   activeFencePreview?.dispose();
+   const preview=createFencePreview(document,item.preview.post,item.preview.rail,previewAlt,{
+    onReady:root=>{if(!current()){preview.dispose();return;}showNode(root);},
+    onError:()=>{if(!current())return;previewStatus.className='decoration-preview-status is-error';previewStatus.hidden=false;previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));button('Tentar novamente',()=>preview.retry(),previewStatus);},
+   });
+   activeFencePreview=preview;
+   return;
+  }
+  activeFencePreview?.dispose();activeFencePreview=undefined;
+  const path=`/assets/${item.preview.path}`;
+  void decorationPreviewRequest.show(path,image=>{
+   if(!current())return;image.className='decoration-preview';image.alt=previewAlt;showNode(image);decorationVisibleImage=image;
+  },()=>{if(!current())return;previewStatus.className='decoration-preview-status is-error';previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));button('Tentar novamente',load,previewStatus);});
+ };
+ const keptFence=item.preview.kind==='fence'&&decorationFencePreview?.dataset.painted==='1'?decorationFencePreview:undefined;
+ if(decorationVisibleOwner===currentOwner&&decorationVisiblePath===previewKey&&(item.preview.kind==='fence'?keptFence:decorationVisibleImage)){
+  decorationPreviewRequest.cancel();
+  const kept=item.preview.kind==='fence'?keptFence!:decorationVisibleImage!;
+  kept.setAttribute?.(item.preview.kind==='fence'?'aria-label':'alt',previewAlt);shown.replaceWith(kept);shown=kept;previewStatus.hidden=true;
+ }else load();
+ const heading=document.createElement('div');heading.className='decoration-heading';heading.append(text('h3',item.name),text('span',`${decorationIndex+1} / ${items.length}`,'decoration-count'));
+ const status=item.classic?(item.active?'Padrão · Equipado':'Padrão'):item.active?'Equipado':item.owned?'Comprado':item.available?'Não comprado':'Indisponível';
+ heading.append(text('span',status,`decoration-status${item.active?' active':''}`));carousel.append(heading);
+ const actions=document.createElement('div');actions.className='decoration-actions';
+ const pending=!!busy||!!api?.pending;
+ const currencyLabel=item.currency==='GREEN'?'verdes':'ouro';
+ if(item.active)actions.append(text('span','Esta é a decoração da sua fazenda.','muted'));
+ else if(item.classic||item.owned){const apply=button(item.classic?'Aplicar padrão':'Aplicar',()=>{if(pending)return;void action({action:'EQUIP_DECORATION',itemId:item.id,category});},actions,`decoration-apply:${item.id}`);apply.className='decoration-buy';apply.disabled=pending;}
+ else if(!item.available)actions.append(text('span','Item indisponível para compra.','muted'));
+ else{
+  actions.append(text('span',`${depositNumber.format(Number(item.price))} ${currencyLabel}`,'decoration-price'));
+  const balance=Number(item.currency==='GREEN'?own?.greenCoins??0:own?.coins??0);
+  if(balance<Number(item.price)){const short=button(item.currency==='GREEN'?'Verdes insuficientes':'Ouro insuficiente',()=>{},actions,`decoration-buy:${item.id}`);short.className='decoration-buy';short.disabled=true;}
+  else if(decorationConfirm!==item.id){const buy=button(`Comprar e aplicar · ${depositNumber.format(Number(item.price))} ${currencyLabel}`,()=>{if(pending)return;decorationConfirm=item.id;decorations(false,`decoration-confirm:${item.id}`);},actions,`decoration-buy:${item.id}`);buy.className='decoration-buy';buy.disabled=pending;}
+  else{
+   actions.append(text('strong',`Gastar ${depositNumber.format(Number(item.price))} ${currencyLabel} em ${item.name}? A decoração é aplicada na hora e fica sua.`,'decoration-confirm'));
+   const confirm=button('Confirmar compra',()=>{if(pending)return;decorationConfirm='';void action({action:'BUY_DECORATION',itemId:item.id,category,currency:item.currency});},actions,`decoration-confirm:${item.id}`);confirm.className='decoration-buy';confirm.disabled=pending;
+   const cancel=button('Cancelar',()=>{decorationConfirm='';decorations(false,`decoration-buy:${item.id}`);},actions,`decoration-cancel:${item.id}`);cancel.disabled=pending;
+  }
+ }
+ carousel.append(actions);void focusKey;
 }
 // Titles are shown with textContent only: their Unicode art is data, never markup.
 function achievements(){
@@ -1200,7 +1289,12 @@ element('retry').onclick=()=>retryPending();
 window.addEventListener('offline',()=>{invalidateSocialClock();showConnection('Sem conexão. Reconecte antes de agir.');});
 window.addEventListener('online',()=>{invalidateSocialClock();void refresh();if(api)void reconcilePush(avatarUser,api).catch(()=>{});});
 document.addEventListener('pointerdown',event=>{if(healthPinned&&!['farm','plant-health','tools-bar','tool-tray','farm-header'].some(id=>element(id).contains(event.target as Node)))closeHealth();});
-modal.addEventListener('close',()=>{stopEvents();if(element('modal-title').textContent==='Eventos')stopCalendar();health(healthTile,healthPoint);window.clearInterval(missionsTimer);missionsTimer=undefined;});
+modal.addEventListener('close',()=>{
+ const wasDecorations=modal.classList.contains('decorations-dialog');
+ clearDecorationPreviews();
+ if(wasDecorations)content.replaceChildren();
+ stopEvents();if(element('modal-title').textContent==='Eventos')stopCalendar();health(healthTile,healthPoint);window.clearInterval(missionsTimer);missionsTimer=undefined;
+});
 document.addEventListener('keydown',event=>{if(!own||event.repeat||event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement||(event.target as HTMLElement)?.tagName==='TEXTAREA')return;const shortcut=gameShortcut(event.key,!!visited);if(!shortcut)return;if(shortcut.action==='tool'){if(!modal.open)pickTool(shortcut.tool);return;}if(shortcut.action==='shop')shortcutPanel('Loja',()=>shop());else if(shortcut.action==='deposit')shortcutPanel('Depósito',deposit);else if(shortcut.action==='missions')shortcutPanel('Tarefas',missions);else if(shortcut.action==='plots')shortcutPanel('Terras da fazenda',tileList);else if(shortcut.action==='music')toggleMusic();else if(shortcut.action==='effects')toggleEffects();});
 document.addEventListener('visibilitychange',()=>{syncMusic();invalidateSocialClock();if(!document.hidden)void refresh();});
 window.addEventListener('pageshow',()=>{invalidateSocialClock();if(own)void refresh();});

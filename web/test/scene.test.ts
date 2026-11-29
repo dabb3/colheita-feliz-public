@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {stripTypeScriptTypes} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import * as presentation from '../src/presentation.ts';
+import * as decorations from '../src/decoration-catalog.ts';
 
 test('launch icons and original cleaning sprays retain their approved bytes',()=>{
  const icons={
@@ -22,7 +23,7 @@ test('pests stay small, separated and rooted through growth, arrival, removal an
   save(){stack.push({...pose});},restore(){pose=stack.pop();},translate(x,y){pose.x+=x;pose.y+=y;},rotate(a){pose.angle+=a;},scale(x){pose.scale*=x;},
   drawImage(image,...args){drawn.push({path:image.src,args,pose:{...pose}});},
   createRadialGradient(){return{addColorStop(){}};},getImageData(x,y,w,h){return{data:new Uint8ClampedArray(w*h*4).fill(255)};}};
- const environment={...presentation,periodAt:()=>'day',performance:{now:()=>now},AbortController,
+ const environment={...presentation,...decorations,periodAt:()=>'day',performance:{now:()=>now},AbortController,
   window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){},matchMedia:()=>({matches:reduced})},document:{createElement:()=>({getContext:()=>context})},
   Image:class{width=100;height=60;src;constructor(){pending.push(this);}}};
  const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
@@ -59,6 +60,24 @@ test('pests stay small, separated and rooted through growth, arrival, removal an
  scene.close();
 });
 
+test('backingstorechange redraws immediately without waiting for requestAnimationFrame',()=>{
+ const fills=[];
+ const events=new Map();
+ const context={clearRect(){},fillRect(...args){fills.push(args);},save(){},restore(){},translate(){},scale(){},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){},
+  drawImage(){},fillText(){},ellipse(){},createRadialGradient(){return{addColorStop(){}};},getImageData(){return{data:new Uint8ClampedArray(4)};}};
+ const canvas={width:1600,height:900,getContext:()=>context,getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler){events.set(name,handler);}};
+ const environment={...presentation,...decorations,periodAt:()=>'day',christmasActive:()=>false,performance:{now:()=>0},window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){},addEventListener(){}},AbortController,document:{hidden:false,createElement:()=>({getContext:()=>context})},
+  Image:class{width=1;height=1;onload;onerror;src;}};
+ const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
+ runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.Scene=Scene;',environment);
+ const scene=new environment.Scene(canvas,{crops:[],animals:[]},()=>{},()=>{},()=>{});
+ assert.ok(events.has('backingstorechange'));
+ fills.length=0;
+ events.get('backingstorechange')();
+ assert.ok(fills.length>0,'cleared canvas is painted again before the next animation frame');
+ scene.close();
+});
+
 test('scene draws stage-sized plants, real pests, ready props and trimmed hive without economic calls',()=>{
  const drawn=[],texts=[],pending=[],images=[],events=new Map(),selected=[],hovered=[];
  let tick,now=0,timers=0,ellipses=0,period='day',christmas=false,canInspect=true;const periods=[],tilesSelected=[];const cancelled=[],windowEvents=new Map();
@@ -66,7 +85,7 @@ test('scene draws stage-sized plants, real pests, ready props and trimmed hive w
   drawImage(image,...args){drawn.push({path:image.src,args});},fillText(text){texts.push(text);},ellipse(){ellipses++;},
   createRadialGradient(){return{addColorStop(){}};},getImageData(x,y,w,h){const data=new Uint8ClampedArray(w*h*4);for(let row=0;row<h;row++)for(let col=0;col<w;col++)if(row<h*.88||col<w*.25)data[(row*w+col)*4+3]=255;return{data};}};
  const canvas={width:1600,height:900,getContext:()=>context,getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler){events.set(name,handler);}};
- const environment={...presentation,periodAt:()=>period,christmasActive:()=>christmas,performance:{now:()=>now},window:{requestAnimationFrame:fn=>{tick=fn;return ++timers;},cancelAnimationFrame:id=>cancelled.push(id),addEventListener(name,handler){windowEvents.set(name,handler);}},AbortController,document:{hidden:false,createElement:()=>({getContext:()=>context})},
+ const environment={...presentation,...decorations,periodAt:()=>period,christmasActive:()=>christmas,performance:{now:()=>now},window:{requestAnimationFrame:fn=>{tick=fn;return ++timers;},cancelAnimationFrame:id=>cancelled.push(id),addEventListener(name,handler){windowEvents.set(name,handler);}},AbortController,document:{hidden:false,createElement:()=>({getContext:()=>context})},
   Image:class{width=100;height=200;onload;onerror;src;constructor(){pending.push(this);images.push(this);}}};
  const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
  runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.Scene=Scene;',environment);
@@ -210,7 +229,7 @@ test('hungry animals get a red silhouette halo instead of the tiny feed icon, wi
   drawImage(image,...args){drawn.push({path:image.src??'',shadow:this.shadowColor,blur:this.shadowBlur,args});},
   createRadialGradient(){return{addColorStop(){}};},getImageData(x,y,w,h){const data=new Uint8ClampedArray(w*h*4);for(let row=0;row<h;row++)for(let col=0;col<w;col++)if(row<h*.88||col<w*.25)data[(row*w+col)*4+3]=255;return{data};}};
  const canvas={width:3200,height:1800,getContext:()=>context,getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(){}};
- const environment={...presentation,periodAt:()=>'day',performance:{now:()=>0},window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){},matchMedia:query=>({matches:reduced&&query.includes('reduce')})},AbortController,document:{hidden:false,createElement:()=>({getContext:()=>context})},
+ const environment={...presentation,...decorations,periodAt:()=>'day',performance:{now:()=>0},window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){},matchMedia:query=>({matches:reduced&&query.includes('reduce')})},AbortController,document:{hidden:false,createElement:()=>({getContext:()=>context})},
   Image:class{width=100;height=200;onload;onerror;src;constructor(){pending.push(this);images.push(this);}}};
  const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
  runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.Scene=Scene;',environment);
@@ -236,7 +255,7 @@ test('hungry animals get a red silhouette halo instead of the tiny feed icon, wi
 test('background transitions retain the last image while both replacements load or fail',()=>{
  const pending=[],drawn=[];let period='day';
  const context={clearRect(){drawn.length=0;},fillRect(){},save(){},restore(){},translate(){},rotate(){},drawImage(image){drawn.push(image.src);}};
- const environment={...presentation,periodAt:()=>period,performance:{now:()=>0},AbortController,console:{warn(){}},
+ const environment={...presentation,...decorations,periodAt:()=>period,performance:{now:()=>0},AbortController,console:{warn(){}},
   window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},document:{hidden:false},
   Image:class{width=1600;height=900;src;constructor(){pending.push(this);}}};
  const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
@@ -256,4 +275,130 @@ test('background transitions retain the last image while both replacements load 
  scene.update({...farm,activeBackgroundId:'inverno'});
  const current=pending.find(image=>image.src.endsWith('/background-inverno-noite.png'));current.onload();stale.onload();
  assert.ok(drawn.includes(current.src));assert.ok(!drawn.includes(stale.src),'late completion must not replace the selected pack');scene.close();
+});
+
+test('building and fence decorations keep classic geometry, fall back while loading, and swap fence parts together',()=>{
+ const pending=[],drawn=[];
+ const context={clearRect(){drawn.length=0;},fillRect(){},save(){},restore(){},translate(){},rotate(){},
+  drawImage(image,...args){drawn.push({path:image.src??'',args});}};
+ const mockHouse='classic/decorations/mock/main-house.png';
+ const mockDog='classic/decorations/mock/dog-house.png';
+ const mockPost='classic/decorations/mock/fence-post.png';
+ const mockRail='classic/decorations/mock/fence-rail.png';
+ const environment={...presentation,...decorations,periodAt:()=>'day',performance:{now:()=>0},AbortController,console:{warn(){}},
+  mainHousePath:id=>id==='mock_house'?mockHouse:decorations.mainHousePath(id),
+  dogHousePath:id=>id==='mock_dog'?mockDog:decorations.dogHousePath(id),
+  fencePaths:id=>id==='mock_fence'?{post:mockPost,rail:mockRail}:decorations.fencePaths(id),
+  window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},document:{hidden:false},
+  Image:class{width=100;height=80;src;constructor(){pending.push(this);}}};
+ const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
+ runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.Scene=Scene;',environment);
+ const scene=new environment.Scene({width:1600,getContext:()=>context,addEventListener(){}},{animals:[],crops:[]},()=>{},()=>{},()=>{});
+ const classic={owner:'alice',tiles:[],animals:[]};
+ scene.update(classic);
+ while(pending.length)pending.shift().onload();
+ drawn.length=0;scene.update(classic);
+ const dog=drawn.find(d=>d.path.endsWith('/dog-house.png'));
+ const house=drawn.find(d=>d.path.endsWith('/main-house.png'));
+ assert.ok(dog&&house,'classic buildings draw without decoration fields');
+ assert.equal(dog.args.at(-2),214,'dog house keeps width 214');
+ assert.equal(house.args.at(-2),420,'main house keeps width 420');
+ assert.ok(drawn.some(d=>d.path.endsWith('/mourao.png')));
+ assert.ok(drawn.some(d=>d.path.endsWith('/trilho.png')));
+ assert.ok(!drawn.some(d=>d.path.includes('/decorations/mock/')));
+
+ scene.update({...classic,activeMainHouseId:'unknown',activeDogHouseId:'natal',activeFenceId:'main_house_ref'});
+ while(pending.length)pending.shift().onload();
+ drawn.length=0;scene.update({...classic,activeMainHouseId:'unknown',activeDogHouseId:'natal',activeFenceId:'main_house_ref'});
+ assert.ok(drawn.some(d=>d.path.endsWith('/main-house.png')));
+ assert.ok(!drawn.some(d=>d.path.includes('natal')||d.path.includes('main_house_ref')));
+
+ const decorated={...classic,activeMainHouseId:'mock_house',activeDogHouseId:'mock_dog',activeFenceId:'mock_fence'};
+ scene.update(decorated);
+ assert.ok(drawn.some(d=>d.path.endsWith('/main-house.png')),'classic house stays while mock loads');
+ assert.ok(drawn.some(d=>d.path.endsWith('/mourao.png')),'classic fence stays until both mock parts are ready');
+ const mockHouseImage=pending.find(image=>image.src.endsWith('/'+mockHouse));
+ const mockDogImage=pending.find(image=>image.src.endsWith('/'+mockDog));
+ const mockPostImage=pending.find(image=>image.src.endsWith('/'+mockPost));
+ const mockRailImage=pending.find(image=>image.src.endsWith('/'+mockRail));
+ mockHouseImage.onload();mockDogImage.onload();mockPostImage.onload();
+ drawn.length=0;scene.update(decorated);
+ assert.ok(drawn.some(d=>d.path.endsWith('/'+mockHouse)));
+ assert.ok(drawn.some(d=>d.path.endsWith('/mourao.png')),'fence stays classic when only the post is ready');
+ assert.ok(!drawn.some(d=>d.path.endsWith('/'+mockPost)));
+ mockRailImage.onload();
+ drawn.length=0;scene.update(decorated);
+ assert.ok(drawn.some(d=>d.path.endsWith('/'+mockPost)));
+ assert.ok(drawn.some(d=>d.path.endsWith('/'+mockRail)));
+ assert.ok(!drawn.some(d=>d.path.endsWith('/mourao.png')),'classic fence leaves only after both parts load');
+
+ const visit={owner:'bob',own:false,activeMainHouseId:'mock_house',activeFenceId:'mock_fence',tiles:[],animals:[]};
+ drawn.length=0;scene.update(visit);
+ assert.ok(drawn.some(d=>d.path.endsWith('/'+mockHouse)));
+ assert.ok(drawn.some(d=>d.path.endsWith('/'+mockPost)));
+
+ scene.update({...classic,activeMainHouseId:'missing_pack'});
+ const missing=pending.find(image=>image.src.includes('missing'));
+ assert.equal(missing,undefined,'unknown ids never request invented decoration paths');
+ const broken={...classic,activeMainHouseId:'mock_house'};
+ scene.sprites.clear();scene.failedSprites.clear();
+ pending.length=0;
+ scene.update(broken);
+ const fail=pending.find(image=>image.src.endsWith('/'+mockHouse));
+ assert.ok(fail,'mock house starts loading again after cache clear');
+ fail.onerror();
+ for (const image of [...pending]) if (image!==fail) image.onload();
+ pending.length=0;
+ drawn.length=0;scene.update(broken);
+ assert.ok(drawn.some(d=>d.path.endsWith('/buildings/main-house.png')||d.path.endsWith('/main-house.png')),
+  'failed decoration load falls back to classic');
+
+ const mundo={...classic,activeMainHouseId:'mundo_dos_doces',activeDogHouseId:'mundo_dos_doces',activeFenceId:'mundo_dos_doces'};
+ scene.sprites.clear();scene.failedSprites.clear();pending.length=0;
+ scene.update(mundo);
+ for (const image of [...pending]) image.onload();
+ drawn.length=0;scene.update(mundo);
+ const mundoHouse=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/main-house.webp'));
+ const mundoDog=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/dog-house.webp'));
+ assert.ok(mundoHouse&&mundoDog,'Mundo dos Doces buildings draw from official WebP paths');
+ assert.equal(mundoHouse.args.at(-2),420);
+ assert.equal(mundoDog.args.at(-2),214);
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/mundo_dos_doces/fence-post.png')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/mundo_dos_doces/fence-rail.png')));
+
+ const tropical={...classic,activeMainHouseId:'tropical',activeDogHouseId:'floresta_encantada',activeFenceId:'jardim_oriental'};
+ scene.sprites.clear();scene.failedSprites.clear();pending.length=0;
+ scene.update(tropical);
+ for (const image of [...pending]) image.onload();
+ drawn.length=0;scene.update(tropical);
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/tropical/main-house.webp')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/floresta_encantada/dog-house.webp')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/jardim_oriental/fence-post.png')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/jardim_oriental/fence-rail.png')));
+
+ // Switching collections must drop decoded paid house sprites that are no longer active.
+ const loadedKeys=()=>[...scene.sprites.keys()].filter(k=>/main-house\.webp|dog-house\.webp/.test(k)&&scene.sprites.get(k));
+ assert.ok(loadedKeys().some(k=>k.includes('tropical/main-house.webp')));
+ assert.ok(loadedKeys().some(k=>k.includes('floresta_encantada/dog-house.webp')));
+ const onlyMundo={...classic,activeMainHouseId:'mundo_dos_doces',activeDogHouseId:'mundo_dos_doces',activeFenceId:'mundo_dos_doces'};
+ scene.update(onlyMundo);
+ for (const image of [...pending]) image.onload();
+ scene.update(onlyMundo);
+ assert.ok(!loadedKeys().some(k=>k.includes('tropical/')),'previous paid house sprites are pruned');
+ assert.ok(!loadedKeys().some(k=>k.includes('floresta_encantada/dog-house')),'previous paid dog sprites are pruned');
+ assert.ok(loadedKeys().some(k=>k.includes('mundo_dos_doces/main-house.webp')));
+
+ // Late onload after a switch must not keep the abandoned paid house sprite.
+ scene.sprites.clear();scene.failedSprites.clear();pending.length=0;
+ const staleTarget={...classic,activeMainHouseId:'tropical',activeDogHouseId:'tropical',activeFenceId:'tropical'};
+ scene.update(staleTarget);
+ const staleHouse=pending.find(image=>image.src.includes('/decorations/tropical/main-house.webp'));
+ const staleDog=pending.find(image=>image.src.includes('/decorations/tropical/dog-house.webp'));
+ assert.ok(staleHouse&&staleDog,'tropical buildings start loading');
+ scene.update(onlyMundo);
+ for (const image of [...pending]) if (image!==staleHouse&&image!==staleDog) image.onload();
+ staleHouse.onload();staleDog.onload();
+ assert.ok(!loadedKeys().some(k=>k.includes('tropical/')),'late tropical onload is discarded');
+ assert.equal(scene.sprites.get(`${'classic/decorations/tropical/main-house.webp'}:false:`),undefined);
+ scene.close();
 });

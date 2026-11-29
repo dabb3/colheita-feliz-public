@@ -9,6 +9,7 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".ogg": "audio/ogg",
   ".wav": "audio/wav",
 };

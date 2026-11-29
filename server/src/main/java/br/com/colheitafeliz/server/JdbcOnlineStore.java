@@ -124,6 +124,13 @@ final class JdbcOnlineStore implements AutoCloseable {
             tx.execute("CREATE TABLE IF NOT EXISTS " + schema + ".farm_backgrounds (owner uuid PRIMARY KEY REFERENCES "
                     + schema + ".players(id), owned text NOT NULL DEFAULT '' CHECK(owned ~ '^([a-z_]{1,40}(,[a-z_]{1,40})*)?$'), "
                     + "active varchar(40) NOT NULL DEFAULT 'default', updated_at timestamptz NOT NULL)");
+            tx.execute("CREATE TABLE IF NOT EXISTS " + schema + ".farm_decorations ("
+                    + "owner uuid NOT NULL REFERENCES " + schema + ".players(id), "
+                    + "category varchar(40) NOT NULL CHECK(category IN ('MAIN_HOUSE','DOG_HOUSE','FENCE')), "
+                    + "owned text NOT NULL DEFAULT '' CHECK(owned ~ '^([a-z0-9_]{1,40}(,[a-z0-9_]{1,40})*)?$'), "
+                    + "active varchar(40) NOT NULL DEFAULT 'default', "
+                    + "updated_at timestamptz NOT NULL, "
+                    + "PRIMARY KEY(owner, category))");
             tx.execute("CREATE TABLE IF NOT EXISTS " + schema + ".cooperative_xp (actor uuid PRIMARY KEY REFERENCES "
                     + schema + ".players(id), day date NOT NULL, xp integer NOT NULL CHECK(xp >= 0))");
             tx.execute("CREATE TABLE IF NOT EXISTS "+schema+".update_note_views (actor uuid PRIMARY KEY REFERENCES "+schema
@@ -141,7 +148,7 @@ final class JdbcOnlineStore implements AutoCloseable {
                     +".players(id), last_seen_at timestamptz NOT NULL, ledger jsonb NOT NULL, pending jsonb)");
             tx.execute("ALTER TABLE "+schema+".away_reports ADD COLUMN IF NOT EXISTS pending jsonb");
             tx.execute("REVOKE ALL ON SCHEMA " + schema + " FROM PUBLIC");
-            for (String table : List.of("players", "farms", "receipts", "friendships", "invitations", "theft_cooldowns", "pest_cooldowns", "pest_origins", "daily_allowances", "login_reward_progress", "weekly_task_progress", "achievement_progress", "farm_backgrounds", "cooperative_xp", "update_note_views", "seed_gifts", "push_subscriptions", "push_tests", "push_events", "crop_push_jobs", "crop_push_deliveries", "social_push_devices", "social_push_cursors", "social_push_deliveries", "away_reports")) {
+            for (String table : List.of("players", "farms", "receipts", "friendships", "invitations", "theft_cooldowns", "pest_cooldowns", "pest_origins", "daily_allowances", "login_reward_progress", "weekly_task_progress", "achievement_progress", "farm_backgrounds", "farm_decorations", "cooperative_xp", "update_note_views", "seed_gifts", "push_subscriptions", "push_tests", "push_events", "crop_push_jobs", "crop_push_deliveries", "social_push_devices", "social_push_cursors", "social_push_deliveries", "away_reports")) {
                 tx.execute("ALTER TABLE " + schema + "." + table + " ENABLE ROW LEVEL SECURITY");
                 tx.execute("REVOKE ALL ON " + schema + "." + table + " FROM PUBLIC");
             }
@@ -380,6 +387,18 @@ final class JdbcOnlineStore implements AutoCloseable {
             execute("INSERT INTO " + schema + ".farm_backgrounds(owner,owned,active,updated_at) VALUES(?,?,?,?) "
                     + "ON CONFLICT(owner) DO UPDATE SET owned=EXCLUDED.owned,active=EXCLUDED.active,updated_at=EXCLUDED.updated_at",
                     owner, String.join(",", new java.util.TreeSet<>(state.owned())), state.active(), java.sql.Timestamp.from(now));
+        }
+        Decorations.State decorations(UUID owner, Decorations.Category category) {
+            var found = first(query("SELECT owned,active FROM " + schema + ".farm_decorations WHERE owner=? AND category=?",
+                    row -> new Decorations.State(row.getString(1).isEmpty() ? java.util.Set.of() : java.util.Set.of(row.getString(1).split(",")),
+                            row.getString(2)), owner, category.name()));
+            return found == null ? Decorations.State.initial() : found;
+        }
+        void saveDecorations(UUID owner, Decorations.Category category, Decorations.State state, Instant now) {
+            execute("INSERT INTO " + schema + ".farm_decorations(owner,category,owned,active,updated_at) VALUES(?,?,?,?,?) "
+                    + "ON CONFLICT(owner,category) DO UPDATE SET owned=EXCLUDED.owned,active=EXCLUDED.active,updated_at=EXCLUDED.updated_at",
+                    owner, category.name(), String.join(",", new java.util.TreeSet<>(state.owned())), state.active(),
+                    java.sql.Timestamp.from(now));
         }
         void recordLoginRewardProgress(UUID owner, LocalDate day, int completedDay, long cycle, long totalClaims, Instant now) {
             execute("INSERT INTO " + schema + ".login_reward_progress(owner,last_claim_date,completed_day,cycle,total_claims,updated_at) "

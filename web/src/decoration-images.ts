@@ -44,6 +44,11 @@ export class DecorationImageCache<T extends DecodableImage> {
   preload(paths: Iterable<string>): void {
     for (const src of new Set(paths)) void this.load(src).catch(() => {});
   }
+
+  /** Drop decoded previews when the Decorations dialog closes (session keeps LRU otherwise). */
+  clear(): void {
+    this.entries.clear();
+  }
 }
 
 /** Only the latest requested preview may replace the picture currently on screen. */

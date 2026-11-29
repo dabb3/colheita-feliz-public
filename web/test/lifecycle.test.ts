@@ -5,11 +5,14 @@ import {stripTypeScriptTypes} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import {ApiError,acceptFarm} from '../src/api.ts';
 import * as presentation from '../src/presentation.ts';
+import * as decorations from '../src/decoration-catalog.ts';
+import * as decorationMenu from '../src/decoration-menu.ts';
 import * as uiPresentation from '../src/ui-presentation.ts';
 import * as avatar from '../src/avatar.ts';
 import * as inviteUrl from '../src/invite-url.ts';
 import * as backgroundCatalog from '../src/background-catalog.ts';
 import {DecorationImageCache,LatestDecorationPreview} from '../src/decoration-images.ts';
+import {createFencePreview} from '../src/decoration-fence-preview.ts';
 import * as events from '../src/events.ts';
 import * as socialCooldowns from '../src/social-cooldowns.ts';
 
@@ -253,19 +256,32 @@ test('late gift failure after navigating away does not affect the next panel',as
  openGift(next.h,next.elements);await next.h.logout();late.resolve(Promise.reject(new TypeError('network unavailable')));await new Promise(r=>setTimeout(r,0));
  assert.equal(next.elements.get('modal').open,false);assert.ok(!text(next.elements.get('modal-content')).includes('Não foi possível'));
 });
-function app(preferences=new Map(),pushLogoutOptions){
+function app(preferences=new Map(),pushLogoutOptions,hooks:{Image?:new()=>HTMLImageElement}={}){
  const intervals=new Map(),elements=new Map(),listeners=new Map(),audioClips=[],observers=[],timeouts=new Map();let nextTimeout=0,monotonic=0;
- const make=(tag='div')=>({tag,value:'',selectedIndex:0,hidden:false,children:[],get childElementCount(){return this.children.length;},attributes:{},dataset:{},style:{setProperty(key,value){this[key]=value;}},scrollTop:0,scrollLeft:0,classList:{add(){},remove(){},toggle(){}},
+ const make=(tag='div')=>{const classes=new Set();const node={tag,value:'',selectedIndex:0,hidden:false,children:[],get childElementCount(){return this.children.length;},attributes:{},dataset:{},style:{setProperty(key,value){this[key]=value;}},scrollTop:0,scrollLeft:0,
+  get className(){return [...classes].join(' ');},set className(value){classes.clear();for(const part of String(value).split(/\s+/))if(part)classes.add(part);},
+  classList:{add(...names){for(const name of names)classes.add(name);},remove(...names){for(const name of names)classes.delete(name);},toggle(name,force){if(force===true||(force===undefined&&!classes.has(name)))classes.add(name);else classes.delete(name);return classes.has(name);},contains(name){return classes.has(name);}},
   replaceChildren(...nodes){if(this.contains(ctx.document.activeElement))ctx.document.activeElement=null;this.children=nodes;},
   append(...nodes){this.children.push(...nodes);},prepend(...nodes){this.children.unshift(...nodes);},insertBefore(node,before){this.children.splice(this.children.indexOf(before),0,node);},replaceChild(node,before){this.children.splice(this.children.indexOf(before),1,node);return before;},replaceWith(node){const parent=descendants(elements.get('modal-content')).find(candidate=>candidate.children.includes(this));parent?.replaceChild(node,this);},
   removeAttribute(key){delete this.attributes[key];},setAttribute(key,value){this.attributes[key]=String(value);},getAttribute(key){return this.attributes[key]??null;},
   contains(target){return !!target&&(target===this||this.children.some(child=>child?.contains?.(target)));},
   get firstElementChild(){return this.children[0]??null;},get lastElementChild(){return this.children.at(-1)??null;},
-  querySelectorAll(selector){return descendants(this).slice(1).filter(node=>selector==='[data-focus-key]'?node.getAttribute('data-focus-key')!==null:selector.startsWith('.')?(node.className??'').split(/\s+/).includes(selector.slice(1)):false);},
+  querySelectorAll(selector){return descendants(this).slice(1).filter(node=>{
+   if(selector==='[data-focus-key]')return node.getAttribute('data-focus-key')!==null;
+   if(selector==='img'||selector==='IMG')return node.tag==='img';
+   if(selector.startsWith('.'))return (node.className??'').split(/\s+/).includes(selector.slice(1));
+   if(selector.startsWith('[role=')){const role=selector.match(/\[role=["']?([^"'\]]+)/)?.[1];return role?node.getAttribute('role')===role:false;}
+   return false;
+  });},
   querySelector(selector){return this.querySelectorAll(selector)[0]??null;},focus(){if(this.tag==='div'&&this.tabIndex===undefined)return;ctx.document.activeElement=this;},
-  getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler){(this.listenerCounts??={})[name]=(this.listenerCounts[name]??0)+1;(this.listeners??={})[name]=handler;},close(){this.open=false;},showModal(){this.open=true;}});
+  getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),
+  addEventListener(name,handler){(this.listenerCounts??={})[name]=(this.listenerCounts[name]??0)+1;(this.listenerLists??={})[name]=(this.listenerLists[name]??[]);this.listenerLists[name].push(handler);(this.listeners??={})[name]=handler;},
+  close(){this.open=false;for(const handler of this.listenerLists?.close??[])handler();},showModal(){this.open=true;}};
+  if(tag==='img'){node.complete=true;node.naturalWidth=1478;node.naturalHeight=900;node.decode=async()=>{};node.addEventListener=(name,handler)=>{ (node.listenerLists??={})[name]=(node.listenerLists[name]??[]);node.listenerLists[name].push(handler);};node.removeEventListener=(name,handler)=>{const list=node.listenerLists?.[name];if(!list)return;const i=list.indexOf(handler);if(i>=0)list.splice(i,1);};}
+  if(tag==='canvas'){node.width=0;node.height=0;node.drawCount=0;node.getContext=()=>({clearRect(){},save(){},restore(){},translate(){},rotate(){},drawImage(){node.drawCount++;}});}
+  return node;};
  const storage={getItem:()=>null,setItem(){},removeItem(){}};
- const ctx={syncMobileCamera(){ctx.cameraSyncs=(ctx.cameraSyncs??0)+1;},setMoreMenuVisiting(value){ctx.moreVisiting=value;},reconcilePush:async()=>{},connectPush:async()=>{},suspendPush:pushLogoutOptions?.suspendPush??(async()=>{}),createClient:()=>({auth:{signOut:pushLogoutOptions?.signOut}}),renderPushSettings:()=>{},setMonotonic(value){monotonic=value;},performance:{now:()=>monotonic},...socialCooldowns,...presentation,...uiPresentation,...backgroundCatalog,DecorationImageCache,LatestDecorationPreview,...avatar,...inviteUrl,history:{state:null,replaceState(){}},window:{localStorage:{getItem:key=>preferences.get(key)??null,setItem:(key,value)=>preferences.set(key,value)},COLHEITA_CONFIG:{development:!pushLogoutOptions},setInterval(callback,delay){intervals.set(delay,callback);return delay;},clearInterval(id){intervals.delete(id);},setTimeout(callback){const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout(id){timeouts.delete(id);},matchMedia(){return{matches:false};},requestAnimationFrame(callback){callback();return 1;},addEventListener(){}},document:{hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,make(id==='close-modal'||id==='retry'||id==='gift-visit'?'button':'div'));return elements.get(id);},createElement:make,createElementNS(_namespace,tag){return make(tag);},createTextNode:text=>text,addEventListener(name,handler){listeners.set(name,handler);}},location:{href:'http://localhost',origin:'http://localhost'},sessionStorage:storage,navigator:{onLine:true},URL,ApiError,acceptFarm,animalPath:()=>'',animalStatusText:(status)=>status,animalActionLabel:(status)=>status==='READY'?'Recolher produto':null,clearTimeout(){},ResizeObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}},Image:class{constructor(){const image=make('img');image.naturalWidth=1478;image.decode=async()=>{};return image;}},Audio:class{paused=true;playCount=0;loop=false;volume=0;constructor(path){this.path=path;audioClips.push(this);}addEventListener(){}play(){this.paused=false;this.playCount++;return Promise.resolve();}pause(){this.paused=true;}},HTMLInputElement:class{},HTMLSelectElement:class{}};
+ const ctx={syncMobileCamera(){ctx.cameraSyncs=(ctx.cameraSyncs??0)+1;},setMoreMenuVisiting(value){ctx.moreVisiting=value;},reconcilePush:async()=>{},connectPush:async()=>{},suspendPush:pushLogoutOptions?.suspendPush??(async()=>{}),createClient:()=>({auth:{signOut:pushLogoutOptions?.signOut}}),renderPushSettings:()=>{},setMonotonic(value){monotonic=value;},performance:{now:()=>monotonic},...socialCooldowns,...presentation,...uiPresentation,...backgroundCatalog,...decorations,...decorationMenu,DecorationImageCache,LatestDecorationPreview,createFencePreview,...avatar,...inviteUrl,history:{state:null,replaceState(){}},window:{localStorage:{getItem:key=>preferences.get(key)??null,setItem:(key,value)=>preferences.set(key,value)},COLHEITA_CONFIG:{development:!pushLogoutOptions},setInterval(callback,delay){intervals.set(delay,callback);return delay;},clearInterval(id){intervals.delete(id);},setTimeout(callback){const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout(id){timeouts.delete(id);},matchMedia(){return{matches:false};},requestAnimationFrame(callback){callback();return 1;},addEventListener(){}},document:{hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,make(id==='close-modal'||id==='retry'||id==='gift-visit'?'button':'div'));return elements.get(id);},createElement:make,createElementNS(_namespace,tag){return make(tag);},createTextNode:text=>text,addEventListener(name,handler){listeners.set(name,handler);}},location:{href:'http://localhost',origin:'http://localhost'},sessionStorage:storage,navigator:{onLine:true},URL,ApiError,acceptFarm,animalPath:()=>'',animalStatusText:(status)=>status,animalActionLabel:(status)=>status==='READY'?'Recolher produto':null,clearTimeout(){},ResizeObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}},Image:hooks.Image??class{constructor(){const image=make('img');image.naturalWidth=1478;image.decode=async()=>{};return image;}},Audio:class{paused=true;playCount=0;loop=false;volume=0;constructor(path){this.path=path;audioClips.push(this);}addEventListener(){}play(){this.paused=false;this.playCount++;return Promise.resolve();}pause(){this.paused=true;}},HTMLInputElement:class{},HTMLSelectElement:class{}};
  ctx.document.getElementById('farm-header').getBoundingClientRect=()=>({left:0,top:0,width:0,height:0,bottom:0});
  const uiSource=readFileSync(new URL('../src/ui.ts',import.meta.url),'utf8').replace(/^import .*$/mg,'').replace(/^export /mg,'');
  runInNewContext(stripTypeScriptTypes(uiSource),ctx);
@@ -922,6 +938,18 @@ test('visited wallet shows the public title next to the VIP badge',()=>{
  assert.ok(descendants(wallet).some(node=>node.className==='vip-badge'||String(node.className).includes('vip')),'VIP continua visível');
 });
 
+test('Decorações hides carousel arrows when a category has only one item',()=>{
+ const {h,elements}=app();
+ h.set({own:farm('alice'),api:{pending:null}});
+ h.decorations(true);
+ const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+ assert.equal(find('Próximo fundo').hidden,false);
+ find('Casas').onclick();
+ assert.equal(find('Próximo item').hidden,true);
+ assert.equal(find('Item anterior').hidden,true);
+ assert.ok(descendants(content()).some(node=>String(node.className||'')==='decoration-stage is-single'));
+});
+
 test('Decorações shows one pack at a time, confirms the purchase and applies owned packs for free',async()=>{
  const {h,elements}=app(),sent=[];
  const own={...farm('alice'),coins:'1000000',activeBackgroundId:'default',ownedBackgroundIds:['default','outono'],backgroundPrice:'1000000'};
@@ -929,6 +957,7 @@ test('Decorações shows one pack at a time, confirms the purchase and applies o
  h.decorations(true);
  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
  assert.equal(elements.get('modal-title').textContent,'Decorações');
+ assert.deepEqual(['Cenários','Casas','Casas do cachorro','Cercas'],descendants(content()).filter(node=>node.getAttribute?.('role')==='tab').map(node=>node.getAttribute('aria-label')));
  assert.match(text(content()),/Clássico1 \/ 11Padrão · Equipado/);
  find('Fundo anterior').onclick();assert.match(text(content()),/Jardim oriental11 \/ 11Não comprado/);
  find('Próximo fundo').onclick();find('Próximo fundo').onclick();
@@ -945,6 +974,135 @@ test('Decorações shows one pack at a time, confirms the purchase and applies o
  assert.deepEqual({...sent[1],expectedRevision:undefined},{action:'EQUIP_BACKGROUND',itemId:'outono',expectedRevision:undefined});
  find('Próximo fundo').onclick();
  const short=find('Ouro insuficiente');assert.ok(short);assert.equal(short.disabled,true);
+});
+
+test('camera-controls hide only while the Decorações dialog is open',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ assert.match(css,/body:has\(#modal\.decorations-dialog\[open\]\)\s*#game\s*\.camera-controls/);
+ assert.equal(css.includes('body:has(#modal[open]) #game .camera-controls'),false);
+});
+
+test('Decorações building tabs buy, equip, compose fence preview and ignore visits',async()=>{
+ decorations.installVisualTestFixtures();
+ try{
+  const {h,elements}=app(),sent=[];
+  const catalog=[
+   {id:'test_main_house',category:'MAIN_HOUSE',name:'Casa teste',price:'750000',currency:'GOLD',available:true,classic:false},
+   {id:'test_dog_house',category:'DOG_HOUSE',name:'Casinha teste',price:'250000',currency:'GOLD',available:true,classic:false},
+   {id:'test_fence',category:'FENCE',name:'Cerca teste',price:'350000',currency:'GOLD',available:true,classic:false},
+   {id:'main_house_ref',category:'MAIN_HOUSE',name:'Casa ref',price:'1',currency:'GOLD',available:false,classic:false},
+  ];
+  let own={...farm('alice'),coins:'2000000',greenCoins:'0',decorationCatalog:catalog,activeMainHouseId:'default',ownedMainHouseIds:['default'],activeDogHouseId:'default',ownedDogHouseIds:['default'],activeFenceId:'default',ownedFenceIds:['default']};
+  const api={pending:null,prepareRequestId:async()=>{},mutate:async(_path,fields)=>{sent.push(fields);
+   if(fields.action==='BUY_DECORATION'){own={...own,revision:String(Number(own.revision)+1),coins:String(Number(own.coins)-Number(fields.category==='MAIN_HOUSE'?750000:fields.category==='DOG_HOUSE'?250000:350000)),activeMainHouseId:fields.category==='MAIN_HOUSE'?fields.itemId:own.activeMainHouseId,ownedMainHouseIds:fields.category==='MAIN_HOUSE'?['default',fields.itemId]:own.ownedMainHouseIds,activeDogHouseId:fields.category==='DOG_HOUSE'?fields.itemId:own.activeDogHouseId,ownedDogHouseIds:fields.category==='DOG_HOUSE'?['default',fields.itemId]:own.ownedDogHouseIds,activeFenceId:fields.category==='FENCE'?fields.itemId:own.activeFenceId,ownedFenceIds:fields.category==='FENCE'?['default',fields.itemId]:own.ownedFenceIds};}
+   if(fields.action==='EQUIP_DECORATION'){own={...own,revision:String(Number(own.revision)+1),activeMainHouseId:fields.category==='MAIN_HOUSE'?fields.itemId:own.activeMainHouseId,activeDogHouseId:fields.category==='DOG_HOUSE'?fields.itemId:own.activeDogHouseId,activeFenceId:fields.category==='FENCE'?fields.itemId:own.activeFenceId};}
+   return{result:{success:true,message:'ok'},farm:own};
+  }};
+  h.set({own,api});
+  h.decorations(true);
+  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+  find('Casas').onclick();
+  assert.match(text(content()),/Casa clássica1 \/ 2Padrão · Equipado/);
+  assert.ok(!text(content()).includes('Casa ref'));
+  assert.ok(!text(content()).includes('Dia'));
+  assert.equal(find('Próximo item')?.hidden,false);
+  find('Próximo item').onclick();
+  assert.match(text(content()),/Casa teste2 \/ 2Não comprado/);
+  find('Comprar e aplicar · 750.000 ouro').onclick();
+  assert.equal(sent.length,0);assert.match(text(content()),/Gastar 750\.000 ouro em Casa teste\?/);
+  find('Cancelar').onclick();assert.match(text(content()),/Comprar e aplicar · 750\.000 ouro/);
+  find('Comprar e aplicar · 750.000 ouro').onclick();find('Confirmar compra').onclick();await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual({...sent[0],expectedRevision:undefined},{action:'BUY_DECORATION',itemId:'test_main_house',category:'MAIN_HOUSE',currency:'GOLD',expectedRevision:undefined});
+  assert.match(text(content()),/Casa teste2 \/ 2Equipado/);
+  find('Item anterior').onclick();find('Aplicar padrão').onclick();await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual({...sent[1],expectedRevision:undefined},{action:'EQUIP_DECORATION',itemId:'default',category:'MAIN_HOUSE',expectedRevision:undefined});
+  find('Casas do cachorro').onclick();assert.match(text(content()),/Casinha clássica/);
+  assert.equal(find('Próximo item')?.hidden,false);
+  find('Cercas').onclick();
+  assert.ok(descendants(content()).some(node=>String(node.className||'').includes('decoration-fence-preview')));
+  assert.ok(descendants(content()).some(node=>node.tag==='canvas'||String(node.className||'').includes('decoration-fence-canvas')));
+  find('Próximo item').onclick();
+  assert.match(text(content()),/Cerca teste/);
+  find('Comprar e aplicar · 350.000 ouro').onclick();find('Confirmar compra').onclick();await new Promise(r=>setTimeout(r,0));
+  assert.equal(sent[2].action,'BUY_DECORATION');assert.equal(sent[2].category,'FENCE');assert.equal(sent[2].itemId,'test_fence');
+  find('Cenários').onclick();assert.match(text(content()),/Clássico/);assert.ok(find('Dia'));
+  h.visit(farm('bob'));assert.equal(elements.get('decorations').hidden,true);h.dialog('Outro');h.decorations(true);assert.equal(elements.get('modal-title').textContent,'Outro');
+  h.visit(undefined);own={...own,coins:'0',ownedMainHouseIds:['default'],activeMainHouseId:'default'};h.set({own,api});h.decorations(true);find('Casas').onclick();find('Próximo item').onclick();
+  const short=find('Ouro insuficiente');assert.ok(short);assert.equal(short.disabled,true);
+  api.pending={path:'/v1/me/actions',body:'{"action":"BUY_DECORATION"}'};h.decorations(true);find('Casas').onclick();find('Próximo item').onclick();
+  assert.equal(find('Ouro insuficiente').disabled,true);
+ }finally{decorations.clearVisualTestFixtures();}
+});
+
+test('Decorações rejects repeated taps while an action is busy',async()=>{
+ decorations.installVisualTestFixtures();
+ try{
+  const {h,elements}=app(),gate=deferred();let posts=0;
+  const catalog=[{id:'test_main_house',category:'MAIN_HOUSE',name:'Casa teste',price:'750000',currency:'GOLD',available:true,classic:false}];
+  const own={...farm('alice'),coins:'750000',decorationCatalog:catalog,ownedMainHouseIds:['default'],activeMainHouseId:'default'};
+  const api={pending:null,prepareRequestId:async()=>{},mutate(){posts++;api.pending={path:'/v1/me/actions',body:'{}'};return gate.promise;}};
+  h.set({own,api});h.decorations(true);
+  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+  find('Casas').onclick();find('Próximo item').onclick();find('Comprar e aplicar · 750.000 ouro').onclick();
+  find('Confirmar compra').onclick();
+  find('Confirmar compra')?.onclick?.();
+  assert.equal(posts,1);
+  api.pending=null;gate.resolve({result:{success:true,message:'ok'},farm:{...own,revision:'2',coins:'0',ownedMainHouseIds:['default','test_main_house'],activeMainHouseId:'test_main_house'}});
+  await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
+  assert.match(text(content()),/Equipado/);
+ }finally{decorations.clearVisualTestFixtures();}
+});
+
+test('Decorações fence preview paints via drawImage and X close clears retained previews',async()=>{
+ decorations.installVisualTestFixtures();
+ try{
+  const {h,elements}=app();
+  const catalog=[{id:'test_fence',category:'FENCE',name:'Cerca teste',price:'350000',currency:'GOLD',available:true,classic:false}];
+  h.set({own:{...farm('alice'),decorationCatalog:catalog,ownedFenceIds:['default'],activeFenceId:'default'},api:{pending:null}});
+  h.decorations(true);
+  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+  find('Cercas').onclick();
+  const fence=descendants(content()).find(node=>String(node.className||'').includes('decoration-fence-preview'));
+  const canvas=descendants(content()).find(node=>node.tag==='canvas');
+  assert.ok(fence&&canvas,'composed fence preview mounts a canvas');
+  assert.ok(canvas.drawCount>0,'paint must call drawImage, not only create a canvas');
+  assert.equal(fence.dataset.painted,'1');
+  elements.get('close-modal').onclick();
+  assert.equal(elements.get('modal').open,false);
+  assert.equal(content().children.length,0,'hidden modal must not keep decoration bitmaps');
+  h.decorations(true);find('Cercas').onclick();
+  const again=descendants(content()).find(node=>node.tag==='canvas');
+  assert.ok(again);assert.ok(again.drawCount>0,'reopen paints a fresh fence preview');
+ }finally{decorations.clearVisualTestFixtures();}
+});
+
+test('Decorações ignores a late house preview after the modal was closed',async()=>{
+ decorations.installVisualTestFixtures();
+ try{
+  const pendingDecode=[];
+  const {h,elements}=app(new Map(),undefined,{
+   Image:class{
+    constructor(){
+     const image={tag:'img',complete:false,naturalWidth:0,naturalHeight:0,className:'',alt:'',src:'',dataset:{},
+      setAttribute(key,value){this[key]=value;},
+      decode:()=>new Promise((resolve,reject)=>pendingDecode.push({image,resolve,reject}))};
+     return image;
+    }
+   },
+  });
+  h.set({own:farm('alice'),api:{pending:null}});
+  h.decorations(true);
+  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+  find('Casas').onclick();
+  await new Promise(r=>setTimeout(r,0));
+  assert.ok(pendingDecode.length>=1,'house preview starts decoding');
+  elements.get('close-modal').onclick();
+  assert.equal(content().children.length,0);
+  for(const item of pendingDecode){item.image.naturalWidth=100;item.image.complete=true;item.resolve();}
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(content().children.length,0,'late decode must not restore closed decorations');
+  assert.equal(elements.get('modal').open,false);
+ }finally{decorations.clearVisualTestFixtures();}
 });
 
 test('open missions screen refreshes progress after a farm update',()=>{
@@ -966,7 +1124,7 @@ test('late farm visit neither starts nor closes a newer dialog',async()=>{
 test('closed canvas scene removes previous event handlers',()=>{
  const handlers=new Map(),calls=[];
  const canvas={width:1600,height:900,getContext:()=>({}),getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler,options){const list=handlers.get(name)??[];list.push(handler);handlers.set(name,list);options?.signal?.addEventListener('abort',()=>handlers.set(name,handlers.get(name).filter(h=>h!==handler)));}};
- const cancelled=[];const ctx={...presentation,window:{requestAnimationFrame:()=>1,cancelAnimationFrame:id=>cancelled.push(id)},document:{hidden:true},AbortController,pickTile:()=>({column:0,row:0})};
+ const cancelled=[];const ctx={...presentation,...decorations,window:{requestAnimationFrame:()=>1,cancelAnimationFrame:id=>cancelled.push(id)},document:{hidden:true},AbortController,pickTile:()=>({column:0,row:0})};
  let source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
  runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.TestScene=Scene;',ctx);
  for(const revision of ['1','2']){const scene=new ctx.TestScene(canvas,{},tile=>calls.push(tile.harvestRevision),()=>{},()=>{});scene.update({...farm('alice'),tiles:[{column:0,row:0,harvestRevision:revision}]});if(revision==='1')scene.close();}

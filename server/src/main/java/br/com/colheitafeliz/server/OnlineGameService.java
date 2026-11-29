@@ -174,6 +174,8 @@ final class OnlineGameService implements AutoCloseable {
                     }
                 } else if (command.action().equals("BUY_BACKGROUND") || command.action().equals("EQUIP_BACKGROUND")) {
                     result = background(tx, actor, farm.game(), command);
+                } else if (command.action().equals("BUY_DECORATION") || command.action().equals("EQUIP_DECORATION")) {
+                    result = decoration(tx, actor, farm.game(), command);
                 } else if (command.action().equals("EQUIP_TITLE") || command.action().equals("CLEAR_TITLE")) {
                     result = equipTitle(tx, actor, farm.game(), command);
                 } else {
@@ -376,6 +378,34 @@ final class OnlineGameService implements AutoCloseable {
         return ActionResult.ok("Fundo comprado e aplicado. -1.000.000 ouro.");
     }
 
+    /** Compra (preço do catálogo, uma vez, já aplicando) ou aplica de graça uma decoração da categoria. */
+    private ActionResult decoration(JdbcOnlineStore.Tx tx, UUID actor, GameState game, Command command) {
+        var category = command.requireDecorationCategory();
+        String id = command.requireItem();
+        var item = Decorations.find(category, id);
+        if (item == null) throw new ApiFailure(400, "Decoração inválida.");
+        var state = tx.decorations(actor, category);
+        if (command.action().equals("EQUIP_DECORATION")) {
+            if (command.currency() != null) throw new ApiFailure(400, "Aplicar uma decoração não tem custo.");
+            if (!id.equals(Decorations.DEFAULT) && !state.owned().contains(id))
+                return ActionResult.fail("Compre essa decoração antes de aplicar.");
+            if (!id.equals(state.active())) tx.saveDecorations(actor, category, state.equip(id), clock.instant());
+            return ActionResult.ok(id.equals(Decorations.DEFAULT) ? "Decoração clássica aplicada." : "Decoração aplicada.");
+        }
+        if (!item.available()) throw new ApiFailure(400, "Decoração indisponível.");
+        if (command.currency() != null && !command.currency().equals(item.currency()))
+            throw new ApiFailure(400, "Moeda inválida para essa decoração.");
+        if (item.classic()) return ActionResult.fail("A decoração clássica é gratuita.");
+        if (state.owned().contains(id)) return ActionResult.fail("Você já tem essa decoração. Use Aplicar.");
+        var price = item.price();
+        var currency = Currency.valueOf(item.currency());
+        if (game.wallet().balance(currency).compareTo(price) < 0) return ActionResult.fail("Moedas insuficientes.");
+        game.wallet().debit(currency, price);
+        tx.saveDecorations(actor, category, state.buy(item), clock.instant());
+        return ActionResult.ok("Decoração comprada e aplicada. -" + price.toPlainString() + " "
+                + (currency == Currency.GOLD ? "ouro" : "verdes") + ".");
+    }
+
     /** Equipa um título liberado da própria conta, ou remove o atual; nunca aceita título de outra pessoa ou bloqueado. */
     private ActionResult equipTitle(JdbcOnlineStore.Tx tx, UUID actor, GameState game, Command command) {
         var progress = tx.achievements(actor);
@@ -551,6 +581,25 @@ final class OnlineGameService implements AutoCloseable {
             for (String id : backgrounds.ownedIds()) owned.add(id);
             view.add("ownedBackgroundIds", owned);
             view.addProperty("backgroundPrice", Backgrounds.PRICE.toPlainString());
+        }
+        for (var category : Decorations.Category.values()) {
+            var state = tx.decorations(loaded.owner(), category);
+            view.addProperty(category.activeField(), state.active());
+            if (own) {
+                var owned = new JsonArray();
+                for (String id : state.ownedIds(category)) owned.add(id);
+                view.add(category.ownedField(), owned);
+            }
+        }
+        if (own) {
+            var catalog = new JsonArray();
+            for (var item : Decorations.items()) {
+                var entry = object("id", item.id(), "category", item.category().name(), "name", item.name(),
+                        "price", item.price().toPlainString(), "currency", item.currency(), "available", item.available(),
+                        "classic", item.classic());
+                catalog.add(entry);
+            }
+            view.add("decorationCatalog", catalog);
         }
         return view;
     }

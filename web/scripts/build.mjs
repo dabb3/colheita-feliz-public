@@ -34,6 +34,8 @@ if (!local)
       throw new Error("Public endpoints must be exact HTTPS origins");
   }
 const dist = resolve(root, "dist");
+// Wipe so removed public assets (e.g. paid house PNGs replaced by WebP) cannot linger.
+await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await build({
   entryPoints: [resolve(root, "src/main.ts")],

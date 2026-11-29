@@ -20,6 +20,7 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
 };

@@ -94,3 +94,13 @@ test('cancel prevents late completion after the panel was replaced', async () =>
   await turn(); preview.cancel(); created[0].task.resolve(); await running;
   assert.equal(replaced, false);
 });
+
+test('clear drops decoded previews so closing the dialog releases memory', async () => {
+  const {created, create} = fakeFactory(), cache = new DecorationImageCache(create, 4);
+  const first = cache.load('/keep'); await turn(); created[0].task.resolve(); await first;
+  assert.equal(created.length, 1);
+  cache.clear();
+  const again = cache.load('/keep'); await turn();
+  assert.equal(created.length, 2, 'clear forces a fresh decode on the next visit');
+  created[1].task.resolve(); await again;
+});
