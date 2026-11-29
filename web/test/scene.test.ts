@@ -60,6 +60,24 @@ test('pests stay small, separated and rooted through growth, arrival, removal an
  scene.close();
 });
 
+test('backingstorechange redraws immediately without waiting for requestAnimationFrame',()=>{
+ const fills=[];
+ const events=new Map();
+ const context={clearRect(){},fillRect(...args){fills.push(args);},save(){},restore(){},translate(){},scale(){},rotate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){},
+  drawImage(){},fillText(){},ellipse(){},createRadialGradient(){return{addColorStop(){}};},getImageData(){return{data:new Uint8ClampedArray(4)};}};
+ const canvas={width:1600,height:900,getContext:()=>context,getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler){events.set(name,handler);}};
+ const environment={...presentation,...decorations,periodAt:()=>'day',christmasActive:()=>false,performance:{now:()=>0},window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){},addEventListener(){}},AbortController,document:{hidden:false,createElement:()=>({getContext:()=>context})},
+  Image:class{width=1;height=1;onload;onerror;src;}};
+ const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
+ runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.Scene=Scene;',environment);
+ const scene=new environment.Scene(canvas,{crops:[],animals:[]},()=>{},()=>{},()=>{});
+ assert.ok(events.has('backingstorechange'));
+ fills.length=0;
+ events.get('backingstorechange')();
+ assert.ok(fills.length>0,'cleared canvas is painted again before the next animation frame');
+ scene.close();
+});
+
 test('scene draws stage-sized plants, real pests, ready props and trimmed hive without economic calls',()=>{
  const drawn=[],texts=[],pending=[],images=[],events=new Map(),selected=[],hovered=[];
  let tick,now=0,timers=0,ellipses=0,period='day',christmas=false,canInspect=true;const periods=[],tilesSelected=[];const cancelled=[],windowEvents=new Map();

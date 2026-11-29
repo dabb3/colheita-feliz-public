@@ -94,9 +94,14 @@ export function setupCamera(media: MediaQueryList, {scene, canvas, controls, zoo
     const layout = cameraLayout(size.width, size.height, camera);
     camera = layout.camera;
     const resolution = canvasResolution(layout.scale, globalThis.devicePixelRatio || 1);
-    if (canvas.width !== Math.round(WORLD_WIDTH * resolution)) {
-      canvas.width = Math.round(WORLD_WIDTH * resolution);
-      canvas.height = Math.round(WORLD_HEIGHT * resolution);
+    const nextWidth = Math.round(WORLD_WIDTH * resolution);
+    const nextHeight = Math.round(WORLD_HEIGHT * resolution);
+    // Assigning width/height clears the bitmap. rAF may be frozen (Playwright fake
+    // timers, background tab), so Scene must redraw immediately.
+    if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+      canvas.width = nextWidth;
+      canvas.height = nextHeight;
+      canvas.dispatchEvent(new Event('backingstorechange'));
     }
     canvas.style.width = `${layout.width}px`;
     canvas.style.height = `${layout.height}px`;
@@ -111,8 +116,11 @@ export function setupCamera(media: MediaQueryList, {scene, canvas, controls, zoo
     canvas.style.removeProperty('width');
     canvas.style.removeProperty('height');
     canvas.style.removeProperty('transform');
-    canvas.width = WORLD_WIDTH;
-    canvas.height = WORLD_HEIGHT;
+    if (canvas.width !== WORLD_WIDTH || canvas.height !== WORLD_HEIGHT) {
+      canvas.width = WORLD_WIDTH;
+      canvas.height = WORLD_HEIGHT;
+      canvas.dispatchEvent(new Event('backingstorechange'));
+    }
     camera = undefined;
     pointers.clear();
   };

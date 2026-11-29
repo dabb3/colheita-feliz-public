@@ -114,6 +114,10 @@ export class Scene {
     this.onPeriodChange = onPeriodChange;
     canvas.width = 1600;
     canvas.height = 900;
+    // mobile.ts clears the bitmap when it grows the backing store; redraw without waiting for rAF.
+    canvas.addEventListener("backingstorechange", () => this.draw(), {
+      signal: this.events.signal,
+    });
     if (typeof window.addEventListener === "function") window.addEventListener(
       "pointerdown",
       () => { this.activePointer = undefined; this.lastPointerDown = undefined; this.draggedClick = undefined; },

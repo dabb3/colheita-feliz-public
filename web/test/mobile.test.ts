@@ -83,6 +83,17 @@ test('the camera restores the sharp backing store after a new Scene resets the c
  assert.equal(canvas.width,sharp);
 });
 
+test('changing the backing store notifies listeners so Scene can redraw without rAF',()=>{
+ const {canvas}=harness();
+ const sharp=canvas.width;assert.ok(sharp>1600);
+ let notices=0;
+ canvas.addEventListener('backingstorechange',()=>{notices++;});
+ canvas.width=1600;canvas.height=900;
+ syncMobileCamera();
+ assert.equal(canvas.width,sharp);
+ assert.equal(notices,1,'one clear requires one immediate redraw signal');
+});
+
 test('portrait visit keeps Amigos in the bar while Mais is hidden, and puts it back afterwards',()=>{
  // Minimal DOM: nodes live in parent child lists so "before"/"after" keep the real order.
  const node=(id,tag='button')=>({id,tag,hidden:false,parent:null,attributes:{},listeners:{},
