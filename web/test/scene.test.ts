@@ -369,5 +369,18 @@ test('building and fence decorations keep classic geometry, fall back while load
  assert.ok(!loadedKeys().some(k=>k.includes('tropical/')),'previous paid house sprites are pruned');
  assert.ok(!loadedKeys().some(k=>k.includes('floresta_encantada/dog-house')),'previous paid dog sprites are pruned');
  assert.ok(loadedKeys().some(k=>k.includes('mundo_dos_doces/main-house.webp')));
+
+ // Late onload after a switch must not keep the abandoned paid house sprite.
+ scene.sprites.clear();scene.failedSprites.clear();pending.length=0;
+ const staleTarget={...classic,activeMainHouseId:'tropical',activeDogHouseId:'tropical',activeFenceId:'tropical'};
+ scene.update(staleTarget);
+ const staleHouse=pending.find(image=>image.src.includes('/decorations/tropical/main-house.webp'));
+ const staleDog=pending.find(image=>image.src.includes('/decorations/tropical/dog-house.webp'));
+ assert.ok(staleHouse&&staleDog,'tropical buildings start loading');
+ scene.update(onlyMundo);
+ for (const image of [...pending]) if (image!==staleHouse&&image!==staleDog) image.onload();
+ staleHouse.onload();staleDog.onload();
+ assert.ok(!loadedKeys().some(k=>k.includes('tropical/')),'late tropical onload is discarded');
+ assert.equal(scene.sprites.get(`${'classic/decorations/tropical/main-house.webp'}:false:`),undefined);
  scene.close();
 });

@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Tasks 1–5 entregues; **Task 6 WebP lossless aplicado** (casas/casinhas), aguarda revisão final. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
+> **Estado:** Tasks 1–6 entregues; **Task 7 revisão consolidada** com correções locais (prune onload, cache de prévia, enquadramento de capturas). Aguarda aprovação final. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -24,9 +24,9 @@ Registrada na Task 2 e válida para o restante do Decoration System V1:
 
 Após entrega oficial pelo proprietário, packs pagos entram em:
 
-`web/public/assets/classic/decorations/<colecao>/{main-house,dog-house,fence-post,fence-rail}.png`
+`web/public/assets/classic/decorations/<colecao>/{main-house,dog-house}.webp` e `{fence-post,fence-rail}.png`
 
-O clássico permanece em `classic/buildings/*` e `classic/fence/*`. O build copia `assets/classic` e sobrescreve/complementa com `web/public`. Sem PNGs provisórios no catálogo real.
+Casas/casinhas pagas: WebP lossless exact; mestres PNG em `assets/designer-originals/decorations/` (fora do bundle). O clássico permanece em `classic/buildings/*` e `classic/fence/*`. Persistência: tabela `farm_decorations` + ações `BUY_DECORATION`/`EQUIP_DECORATION` no caminho transacional de recibo/lock/revisão.
 
 ## Revisão preliminar da Task 1 (evidências)
 

@@ -289,9 +289,10 @@ export class Scene {
   /**
    * Paid house WebPs are large (~6 MiB decoded each). Keep only the active pair
    * plus classic fallbacks so switching collections cannot retain all six packs.
-   * In-flight loads (null) and fence/background sprites are left alone.
+   * In-flight loads (null) stay until onload; onload discards abandoned keys.
+   * Fence/background sprites are left alone.
    */
-  private prunePaidBuildingSprites() {
+  private paidBuildingKeepKeys() {
     const keep = new Set<string>();
     for (const path of [
       mainHousePath(this.farm?.activeMainHouseId),
@@ -302,6 +303,10 @@ export class Scene {
       keep.add(`${path}:false:`);
       keep.add(`${path}:true:`);
     }
+    return keep;
+  }
+  private prunePaidBuildingSprites() {
+    const keep = this.paidBuildingKeepKeys();
     for (const key of [...this.sprites.keys()]) {
       if (!/\/decorations\/[^/]+\/(main-house|dog-house)\./.test(key)) continue;
       if (keep.has(key)) continue;
@@ -329,6 +334,14 @@ export class Scene {
     const image = new Image();
     image.src = "/assets/" + path;
     image.onload = () => {
+      // Drop late completions for paid houses that are no longer active.
+      if (
+        /\/decorations\/[^/]+\/(main-house|dog-house)\./.test(key) &&
+        !this.paidBuildingKeepKeys().has(key)
+      ) {
+        this.sprites.delete(key);
+        return;
+      }
       let source: HTMLImageElement | HTMLCanvasElement = image;
       if (half !== undefined) {
         const part = document.createElement("canvas"),

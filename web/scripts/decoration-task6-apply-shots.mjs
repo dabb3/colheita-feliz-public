@@ -1,10 +1,11 @@
 /**
- * Task 6 apply — visual check of WebP houses at max zoom (Chromium + WebKit mobile).
- * Camera pans so main house and dog house stay in frame.
+ * Task 6/7 apply — visual check of WebP houses at max zoom (Chromium + WebKit mobile).
+ * Viewport crops cannot fit a 420-wide house at MAX_ZOOM on portrait ≤700px; clip each
+ * building from the full scaled #farm canvas so the asset is shown integrally.
  */
 import { chromium, webkit } from "@playwright/test";
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +23,17 @@ const COLLECTIONS = [
   "terra_vulcanica",
   "tropical",
 ];
+
+/**
+ * World placement from Scene.decorationThing.
+ * drawSprite uses footCenterX=0.5 when untrimmed, so `x` is the horizontal center.
+ */
+const BUILDINGS = [
+  { kind: "dog-house", centerX: 410, bottom: 900 - 556, width: 214 },
+  { kind: "main-house", centerX: 735, bottom: 900 - 540, width: 420 },
+];
+const ASPECT = 1024 / 1536;
+const CLIP_PAD = 24;
 
 const CATALOG = [
   { id: "default", category: "MAIN_HOUSE", name: "Casa clássica", price: "0", currency: "GOLD", available: true, classic: true },
@@ -82,25 +94,48 @@ async function enter(page) {
   await page.waitForTimeout(500);
 }
 
-async function maxZoomAndFrameHouses(page) {
+async function maxZoom(page) {
   const approx = page.getByRole("button", { name: "Aproximar" });
   for (let i = 0; i < 16; i++) {
-    if (!(await approx.isVisible().catch(() => false))) break;
+    if (await approx.isDisabled().catch(() => true)) break;
     await approx.click({ force: true });
     await page.waitForTimeout(50);
   }
-  // Pan so dog (x~410) and main (x~735) stay visible: drag canvas rightward a bit on mobile.
-  const canvas = page.locator("#farm");
-  const box = await canvas.boundingBox();
-  if (box) {
-    const sx = box.x + box.width * 0.55;
-    const sy = box.y + box.height * 0.4;
-    await page.mouse.move(sx, sy);
-    await page.mouse.down();
-    await page.mouse.move(sx - box.width * 0.12, sy + box.height * 0.05, { steps: 12 });
-    await page.mouse.up();
-  }
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(200);
+}
+
+/**
+ * Crop one building from the farm canvas bitmap (full world, max-zoom backing store).
+ * Viewport pans cannot fit a 420-wide house at MAX_ZOOM on portrait ≤700px; the bitmap can.
+ */
+async function captureBuildingPng(page, building) {
+  const dataUrl = await page.locator("#farm").evaluate((canvas, { building, aspect, pad }) => {
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error("farm is not a canvas");
+    const bw = canvas.width, bh = canvas.height;
+    if (bw < 1 || bh < 1) throw new Error("farm canvas has no bitmap");
+    const height = building.width * aspect;
+    const left = building.centerX - building.width / 2;
+    const sx = (left / 1600) * bw - pad;
+    const sy = ((building.bottom - height) / 900) * bh - pad;
+    const sw = (building.width / 1600) * bw + pad * 2;
+    const sh = (height / 900) * bh + pad * 2;
+    const x = Math.max(0, Math.floor(sx));
+    const y = Math.max(0, Math.floor(sy));
+    const w = Math.min(bw - x, Math.ceil(sw));
+    const h = Math.min(bh - y, Math.ceil(sh));
+    const minW = (building.width / 1600) * bw * 0.98;
+    const minH = (height / 900) * bh * 0.98;
+    if (w < minW || h < minH) {
+      throw new Error(`crop truncates ${building.kind}: ${JSON.stringify({ x, y, w, h, bw, bh, minW, minH })}`);
+    }
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    out.getContext("2d").drawImage(canvas, x, y, w, h, 0, 0, w, h);
+    return out.toDataURL("image/png");
+  }, { building, aspect: ASPECT, pad: CLIP_PAD });
+  const base64 = dataUrl.replace(/^data:image\/png;base64,/, "");
+  return Buffer.from(base64, "base64");
 }
 
 async function shoot(browserType, label) {
@@ -132,8 +167,13 @@ async function shoot(browserType, label) {
     current = farm(id);
     await enter(page);
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
-    await maxZoomAndFrameHouses(page);
-    await page.screenshot({ path: join(dir, `${id}-houses-maxzoom.png`), animations: "disabled" });
+    await maxZoom(page);
+    // Wait for paid WebPs to decode before cropping the bitmap.
+    await page.waitForTimeout(800);
+    for (const building of BUILDINGS) {
+      const png = await captureBuildingPng(page, building);
+      writeFileSync(join(dir, `${id}-${building.kind}-maxzoom.png`), png);
+    }
   }
 
   // Rapid switch through all collections (cache prune stress)
