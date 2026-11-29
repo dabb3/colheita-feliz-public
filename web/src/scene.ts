@@ -283,7 +283,31 @@ export class Scene {
       this.tileEffects = this.tileEffects.slice(-24);
     }
     this.farm = farm;
+    this.prunePaidBuildingSprites();
     this.draw();
+  }
+  /**
+   * Paid house WebPs are large (~6 MiB decoded each). Keep only the active pair
+   * plus classic fallbacks so switching collections cannot retain all six packs.
+   * In-flight loads (null) and fence/background sprites are left alone.
+   */
+  private prunePaidBuildingSprites() {
+    const keep = new Set<string>();
+    for (const path of [
+      mainHousePath(this.farm?.activeMainHouseId),
+      mainHousePath(DEFAULT_DECORATION),
+      dogHousePath(this.farm?.activeDogHouseId),
+      dogHousePath(DEFAULT_DECORATION),
+    ]) {
+      keep.add(`${path}:false:`);
+      keep.add(`${path}:true:`);
+    }
+    for (const key of [...this.sprites.keys()]) {
+      if (!/\/decorations\/[^/]+\/(main-house|dog-house)\./.test(key)) continue;
+      if (keep.has(key)) continue;
+      if (this.sprites.get(key) === null) continue;
+      this.sprites.delete(key);
+    }
   }
   private point(e: PointerEvent | MouseEvent) {
     const rect = this.canvas.getBoundingClientRect();

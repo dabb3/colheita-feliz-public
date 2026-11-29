@@ -39,8 +39,8 @@ test('visual catalog exposes classic and all six paid collections with real file
  assert.equal(dogHousePath('default'),'classic/buildings/dog-house.png');
  assert.deepEqual(fencePaths('default'),{post:'classic/fence/mourao.png',rail:'classic/fence/trilho.png'});
  for (const id of PAID_DECORATION_COLLECTIONS) {
-  assert.equal(mainHousePath(id),`classic/decorations/${id}/main-house.png`);
-  assert.equal(dogHousePath(id),`classic/decorations/${id}/dog-house.png`);
+  assert.equal(mainHousePath(id),`classic/decorations/${id}/main-house.webp`);
+  assert.equal(dogHousePath(id),`classic/decorations/${id}/dog-house.webp`);
   assert.deepEqual(fencePaths(id),{
    post:`classic/decorations/${id}/fence-post.png`,
    rail:`classic/decorations/${id}/fence-rail.png`,
@@ -51,6 +51,8 @@ test('visual catalog exposes classic and all six paid collections with real file
   for (const path of [mainHousePath(id), dogHousePath(id), fencePaths(id).post, fencePaths(id).rail]) {
    assert.ok(assetExists(path), path);
   }
+  assert.ok(!assetExists(`classic/decorations/${id}/main-house.png`), `bundle must not keep ${id} main PNG`);
+  assert.ok(!assetExists(`classic/decorations/${id}/dog-house.png`), `bundle must not keep ${id} dog PNG`);
  }
  for (const path of [
   mainHousePath('default'),

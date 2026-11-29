@@ -4,11 +4,12 @@
  * Prices, ownership and availability stay on the server catalog.
  *
  * Paid collections ship under:
- *   classic/decorations/<collection>/main-house.png
- *   classic/decorations/<collection>/dog-house.png
+ *   classic/decorations/<collection>/main-house.webp
+ *   classic/decorations/<collection>/dog-house.webp
  *   classic/decorations/<collection>/fence-post.png
  *   classic/decorations/<collection>/fence-rail.png
- * and enter these lists only after official assets exist.
+ * Houses use WebP lossless (`cwebp -lossless -exact`); PNG masters live outside
+ * the web bundle in assets/designer-originals/decorations/.
  */
 export type DecorationCategory = "MAIN_HOUSE" | "DOG_HOUSE" | "FENCE";
 
@@ -27,7 +28,7 @@ export interface FenceDecoration {
   rail: string;
 }
 
-/** Delivered designer PNG sizes (web scale is controlled by the renderer). */
+/** Delivered designer pixel sizes (web scale is controlled by the renderer). */
 export const DECORATION_PIXEL_SIZE = {
   MAIN_HOUSE: { width: 1536, height: 1024 },
   DOG_HOUSE: { width: 1536, height: 1024 },
@@ -50,10 +51,12 @@ export type PaidDecorationCollection = (typeof PAID_DECORATION_COLLECTIONS)[numb
 /** @deprecated Prefer PAID_DECORATION_COLLECTIONS; kept for existing imports. */
 export const MUNDO_DOS_DOCES = "mundo_dos_doces";
 
-function building(id: string, category: "MAIN_HOUSE" | "DOG_HOUSE", file: "main-house.png" | "dog-house.png"): BuildingDecoration {
+function building(id: string, category: "MAIN_HOUSE" | "DOG_HOUSE"): BuildingDecoration {
   if (id === DEFAULT_DECORATION) {
+    const file = category === "MAIN_HOUSE" ? "main-house.png" : "dog-house.png";
     return { id, category, path: `classic/buildings/${file}` };
   }
+  const file = category === "MAIN_HOUSE" ? "main-house.webp" : "dog-house.webp";
   return { id, category, path: `classic/decorations/${id}/${file}` };
 }
 
@@ -70,13 +73,13 @@ function fence(id: string): FenceDecoration {
 }
 
 export const MAIN_HOUSE_DECORATIONS: readonly BuildingDecoration[] = [
-  building(DEFAULT_DECORATION, "MAIN_HOUSE", "main-house.png"),
-  ...PAID_DECORATION_COLLECTIONS.map((id) => building(id, "MAIN_HOUSE", "main-house.png")),
+  building(DEFAULT_DECORATION, "MAIN_HOUSE"),
+  ...PAID_DECORATION_COLLECTIONS.map((id) => building(id, "MAIN_HOUSE")),
 ];
 
 export const DOG_HOUSE_DECORATIONS: readonly BuildingDecoration[] = [
-  building(DEFAULT_DECORATION, "DOG_HOUSE", "dog-house.png"),
-  ...PAID_DECORATION_COLLECTIONS.map((id) => building(id, "DOG_HOUSE", "dog-house.png")),
+  building(DEFAULT_DECORATION, "DOG_HOUSE"),
+  ...PAID_DECORATION_COLLECTIONS.map((id) => building(id, "DOG_HOUSE")),
 ];
 
 export const FENCE_DECORATIONS: readonly FenceDecoration[] = [

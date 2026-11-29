@@ -340,9 +340,9 @@ test('building and fence decorations keep classic geometry, fall back while load
  scene.update(mundo);
  for (const image of [...pending]) image.onload();
  drawn.length=0;scene.update(mundo);
- const mundoHouse=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/main-house.png'));
- const mundoDog=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/dog-house.png'));
- assert.ok(mundoHouse&&mundoDog,'Mundo dos Doces buildings draw from official paths');
+ const mundoHouse=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/main-house.webp'));
+ const mundoDog=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/dog-house.webp'));
+ assert.ok(mundoHouse&&mundoDog,'Mundo dos Doces buildings draw from official WebP paths');
  assert.equal(mundoHouse.args.at(-2),420);
  assert.equal(mundoDog.args.at(-2),214);
  assert.ok(drawn.some(d=>d.path.includes('/decorations/mundo_dos_doces/fence-post.png')));
@@ -353,9 +353,21 @@ test('building and fence decorations keep classic geometry, fall back while load
  scene.update(tropical);
  for (const image of [...pending]) image.onload();
  drawn.length=0;scene.update(tropical);
- assert.ok(drawn.some(d=>d.path.includes('/decorations/tropical/main-house.png')));
- assert.ok(drawn.some(d=>d.path.includes('/decorations/floresta_encantada/dog-house.png')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/tropical/main-house.webp')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/floresta_encantada/dog-house.webp')));
  assert.ok(drawn.some(d=>d.path.includes('/decorations/jardim_oriental/fence-post.png')));
  assert.ok(drawn.some(d=>d.path.includes('/decorations/jardim_oriental/fence-rail.png')));
+
+ // Switching collections must drop decoded paid house sprites that are no longer active.
+ const loadedKeys=()=>[...scene.sprites.keys()].filter(k=>/main-house\.webp|dog-house\.webp/.test(k)&&scene.sprites.get(k));
+ assert.ok(loadedKeys().some(k=>k.includes('tropical/main-house.webp')));
+ assert.ok(loadedKeys().some(k=>k.includes('floresta_encantada/dog-house.webp')));
+ const onlyMundo={...classic,activeMainHouseId:'mundo_dos_doces',activeDogHouseId:'mundo_dos_doces',activeFenceId:'mundo_dos_doces'};
+ scene.update(onlyMundo);
+ for (const image of [...pending]) image.onload();
+ scene.update(onlyMundo);
+ assert.ok(!loadedKeys().some(k=>k.includes('tropical/')),'previous paid house sprites are pruned');
+ assert.ok(!loadedKeys().some(k=>k.includes('floresta_encantada/dog-house')),'previous paid dog sprites are pruned');
+ assert.ok(loadedKeys().some(k=>k.includes('mundo_dos_doces/main-house.webp')));
  scene.close();
 });
