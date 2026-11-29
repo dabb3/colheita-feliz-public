@@ -127,3 +127,8 @@ export function decorationTabLabel(tab: DecorationTab): string {
         ? "Casas do cachorro"
         : "Cercas";
 }
+
+/** Compact mobile label; keep the full name in aria-label / decorationTabLabel. */
+export function decorationTabShortLabel(tab: DecorationTab): string {
+  return tab === "DOG_HOUSE" ? "Casinhas" : decorationTabLabel(tab);
+}
