@@ -1,14 +1,47 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** plano para aprovação. Sem implementação funcional até o proprietário autorizar.
+> **Estado:** Task 1 (servidor) aprovada; Task 2 (catálogo visual + render web) em execução.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Expandir o menu Decorações em quatro categorias independentes (Cenários, Casa principal, Casa do cachorro, Cercas), com catálogo, prévia, compra, aplicação, propriedade permanente, persistência, visitas e retorno gratuito ao clássico.
+**Goal:** Expandir o menu Decorações em quatro categorias independentes (Cenários, Casa principal, Casa do cachorro, Cercas), com catálogo, prévia, compra, aplicação, propriedade permanente, persistência, visitas e retorno gratuito ao clássico — **somente no cliente Web**.
 
-**Architecture:** Reutilizar o padrão já provado de fundos (`Backgrounds` + `farm_backgrounds` + `BUY_/EQUIP_BACKGROUND`) como template por categoria. Catálogos fechados no servidor (autoridade) e espelhados no cliente web (paths/nomes). Casa, casinha e cerca continuam com a mesma geometria e ordem de desenho; só a textura muda. Assets pagos entram depois que o proprietário fornecer os PNGs definitivos.
+**Architecture:** Reutilizar o padrão já provado de fundos (`Backgrounds` + `farm_backgrounds` + `BUY_/EQUIP_BACKGROUND`) como template por categoria. Catálogos fechados no servidor (autoridade) e paths explícitos no cliente web. Casa, casinha e cerca mantêm geometria e ordem de desenho; só a textura muda. Assets pagos entram depois que o proprietário fornecer os PNGs definitivos.
 
-**Tech Stack:** Java 21 (core + server + desktop libGDX), TypeScript/Canvas (web), PostgreSQL/`JdbcOnlineStore`, Gradle, JUnit 5, testes Node da web.
+**Tech Stack:** Java 21 (server + core quando estritamente necessário), TypeScript/Canvas (web), PostgreSQL/`JdbcOnlineStore`, Gradle, JUnit 5, testes Node/Playwright da web.
+
+## Decisão arquitetural — WEB ONLY (substitui orientação desktop)
+
+Registrada na Task 2 e válida para o restante do Decoration System V1:
+
+- Escopo exclusivo do **Colheita Feliz Web**.
+- **Não** implementar decorações no desktop Java/LibGDX nem no modo offline.
+- **Não** modificar `Scenery.java`, `Pen.java`, `GameAssets.java` ou `FarmRenderer.java`.
+- Backend Java e persistência online continuam autorizados; core compartilhado só se for estritamente necessário ao servidor/web.
+- Preservar o desktop existente sem novas funcionalidades de decoração e sem busca de paridade.
+
+### Layout de assets web (futuras coleções)
+
+Após entrega oficial pelo proprietário, packs pagos entram em:
+
+`web/public/assets/classic/decorations/<colecao>/{main-house,dog-house,fence-post,fence-rail}.png`
+
+O clássico permanece em `classic/buildings/*` e `classic/fence/*`. O build copia `assets/classic` e sobrescreve/complementa com `web/public`. Sem PNGs provisórios no catálogo real.
+
+## Revisão preliminar da Task 1 (evidências)
+
+| Requisito | Evidência |
+|---|---|
+| Atomicidade débito + aquisição + aplicação | `OnlineGameService.decoration` debita a carteira e chama `tx.saveDecorations` dentro de `store.transaction` do `command`; farm/recibo na mesma TX. Teste `failedDecorationReceiptRollsBackBalanceAndOwnership`. |
+| Compras concorrentes | `JdbcOnlineStore.transaction` trava `actor:`; teste `concurrentDecorationPurchasesChargeOnlyOnceAndSurviveReload` exige exatamente uma cobrança. |
+| Retry / recibo duplicado | Mesmo `requestId` devolve a resposta idempotente (`assertEquals(bought, service.command(alice, buy))` em `buyApplyRejectsAndPreservesBackgroundsIndependently`). |
+| `available=false` | `decoration` lança 400 `Decoração indisponível.`; produção marca `*_ref` com `available=false`; teste compra `main_house_ref`. |
+| Fixtures só em teste | `Decorations.installTestFixtures` / `clearTestFixtures` chamados apenas em `DecorationsTest` e `DecorationsIntegrationTest`; produção nunca chama; flag default `false`. |
+| Sem inventário de terceiros | Visita: só `active*Id`; `owned*Ids` e `decorationCatalog` omitidos (`oldAndNewAccounts…`, trecho visita em `buyApply…`). |
+| Contas antigas | Sem linha em `farm_decorations` → `Decorations.State.initial()` / clássico (`oldAndNewAccountsDefaultToClassicWithoutPrivateCatalogOnVisits`). |
+| `farm_backgrounds` intacta | Tabela e `BUY_BACKGROUND` inalterados; mesmo teste compra `savana` e mantém decorações. |
+
+Nenhuma falha material encontrada na revisão; Task 2 segue sem commit corretivo.
 
 **Spec:** este documento + escopo do projeto Decoration System V1.
 
