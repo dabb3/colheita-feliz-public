@@ -12,6 +12,7 @@ import {renderGiftComposer,renderLoginRewards,giftLimit,type GiftComposerState} 
 import {BACKGROUND_PACKS,backgroundPath,DEFAULT_BACKGROUND,type Period} from './background-catalog.ts';
 import {buildingDecorationItems,decorationTabLabel,decorationTabShortLabel,type DecorationTab} from './decoration-menu.ts';
 import {DecorationImageCache,LatestDecorationPreview} from './decoration-images.ts';
+import {createFencePreview,type FencePreview} from './decoration-fence-preview.ts';
 import {fertilizerDuration,seedGrowthLabel,CROP_TIME_NOTICE,cropTimingText,purchaseQuantity} from './ui-presentation.ts';
 import {PROTECTED_ICON,notificationCount,renderNotifications} from './notifications.ts';
 import {renderAwayReport,startAwayLeaves} from './away-report.ts';
@@ -42,6 +43,12 @@ const decorationImages=new DecorationImageCache<HTMLImageElement>(()=>new Image(
 const decorationPreviewRequest=new LatestDecorationPreview(decorationImages);
 let decorationVisibleImage:HTMLImageElement|undefined,decorationVisiblePath='',decorationVisibleOwner='';
 let decorationFencePreview:HTMLElement|undefined;
+let activeFencePreview:FencePreview|undefined;
+function clearDecorationPreviews(){
+ activeFencePreview?.dispose();activeFencePreview=undefined;
+ decorationPreviewRequest.cancel();decorationImages.clear();
+ decorationVisibleImage=undefined;decorationVisiblePath='';decorationVisibleOwner='';decorationFencePreview=undefined;
+}
 const depositPriceNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
 const login=element('login');
 const {invite:inviteFromUrl,cleaned:cleanedUrl}=takeInvite(location.href);
@@ -140,7 +147,7 @@ async function fadeSoldDepositRows(fields:CommandFields,farm:Farm){
 }
 let missionsTimer:number|undefined;
 function stopCalendar(){window.clearInterval(calendarTimer);calendarTimer=undefined;calendarContext=undefined;}
-function dialog(title:string){stopEvents();stopCalendar();giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;modal.classList.remove('bite-dialog');modal.removeAttribute('aria-describedby');dialogGeneration++;refreshDialog=undefined;closeHealth();element('modal-title').textContent=title;modal.classList.toggle('decorations-dialog',title==='Decorações');modal.classList.toggle('shop-dialog',title==='Loja');modal.classList.toggle('deposit-dialog',title==='Depósito');modal.classList.toggle('settings-dialog',title==='Ajustes');modal.classList.toggle('missions-dialog',title==='Tarefas');modal.classList.toggle('away-dialog',title===AWAY_TITLE);modal.classList.toggle('gift-dialog',title==='Presentear');modal.classList.toggle('login-calendar-dialog',title==='Eventos');if(title!=='Decorações'){decorationPreviewRequest.cancel();decorationImages.clear();decorationVisibleImage=undefined;decorationVisiblePath='';decorationVisibleOwner='';decorationFencePreview=undefined;}if(title!=='Tarefas'){window.clearInterval(missionsTimer);missionsTimer=undefined;}content.className='';content.replaceChildren();content.scrollTop=0;modalFooter.className='';modalFooter.replaceChildren();modalFooter.hidden=true;if(!modal.open)modal.showModal();}
+function dialog(title:string){stopEvents();stopCalendar();giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;modal.classList.remove('bite-dialog');modal.removeAttribute('aria-describedby');dialogGeneration++;refreshDialog=undefined;closeHealth();element('modal-title').textContent=title;modal.classList.toggle('decorations-dialog',title==='Decorações');modal.classList.toggle('shop-dialog',title==='Loja');modal.classList.toggle('deposit-dialog',title==='Depósito');modal.classList.toggle('settings-dialog',title==='Ajustes');modal.classList.toggle('missions-dialog',title==='Tarefas');modal.classList.toggle('away-dialog',title===AWAY_TITLE);modal.classList.toggle('gift-dialog',title==='Presentear');modal.classList.toggle('login-calendar-dialog',title==='Eventos');if(title!=='Decorações')clearDecorationPreviews();if(title!=='Tarefas'){window.clearInterval(missionsTimer);missionsTimer=undefined;}content.className='';content.replaceChildren();content.scrollTop=0;modalFooter.className='';modalFooter.replaceChildren();modalFooter.hidden=true;if(!modal.open)modal.showModal();}
 const shownBites=new Set<string>();
 function showBite(reply:Reply,actionName?:string){
  if(actionName!=='STEAL'||reply.theftOutcome?.kind!=='BITTEN'||!reply.farm||reply.farm.owner!==own?.owner)return false;
@@ -277,7 +284,7 @@ function avatarSettings(){
  }
  if(!googlePhoto)paragraph('A foto do Google não está disponível nesta sessão.');
 }
-async function logout(){const suppression=suspendPush(api).catch(()=>{});shopQuantities.clear();stopSocialClock();socialSyncedOwner='';socialInFlightAction=undefined;stopCalendar();ownServerClock=undefined;giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;shownBites.clear();pendingUpdateNotes=[];shownUpdateNotes.clear();notesOwner="";sessionGeneration++;navigationGeneration++;busy=false;music?.pause();api=undefined;own=undefined;visited=undefined;closeScene();sessionStorage.removeItem('colheita:local-user');modal.close();element('game').hidden=true;element('welcome').hidden=false;setLoginStep('login');syncPending();stopEvents();await suppression;if(supabase)await supabase.auth.signOut();}
+async function logout(){const suppression=suspendPush(api).catch(()=>{});shopQuantities.clear();stopSocialClock();socialSyncedOwner='';socialInFlightAction=undefined;stopCalendar();ownServerClock=undefined;giftContext=undefined;giftReturn=undefined;modal.removeAttribute('closedby');element<HTMLButtonElement>('close-modal').disabled=false;shownBites.clear();pendingUpdateNotes=[];shownUpdateNotes.clear();notesOwner="";sessionGeneration++;navigationGeneration++;busy=false;music?.pause();api=undefined;own=undefined;visited=undefined;closeScene();sessionStorage.removeItem('colheita:local-user');clearDecorationPreviews();modal.close();element('game').hidden=true;element('welcome').hidden=false;setLoginStep('login');syncPending();stopEvents();await suppression;if(supabase)await supabase.auth.signOut();}
 function showConnection(message?:string){element('connection').hidden=!message;element('connection').textContent=message??'';}
 function syncPending(){element('pending').hidden=!api?.pending;element<HTMLButtonElement>('retry').disabled=!!api?.busy;paintSocialTools();}
 async function retryPending(context?:NonNullable<typeof giftContext>){
@@ -977,6 +984,7 @@ function decorations(open=false,focusKey?:string){
   decorationTab='background';
   decorationIndex=Math.max(0,BACKGROUND_PACKS.findIndex(pack=>pack.id===(own?.activeBackgroundId??DEFAULT_BACKGROUND)));
   decorationPeriod=periodAt(new Date());decorationConfirm='';
+  activeFencePreview?.dispose();activeFencePreview=undefined;
   decorationVisibleImage=undefined;decorationVisiblePath='';decorationFencePreview=undefined;
  }
  dialog('Decorações');refreshDialog=()=>decorations();
@@ -1051,35 +1059,6 @@ function renderBackgroundDecorations(panel:HTMLElement,focusKey?:string){
  }
  carousel.append(actions);void focusKey;
 }
-function fencePreviewNode(postPath:string,railPath:string,alt:string):{root:HTMLElement;images:HTMLImageElement[]}{
- // Menu-only: same post/rail pairing as the farm, with 3 posts and 2 rails per segment. Does not change scene geometry.
- const wrap=document.createElement('div');wrap.className='decoration-fence-preview decoration-preview';wrap.setAttribute('role','img');wrap.setAttribute('aria-label',alt);
-  const canvas=document.createElement('canvas');canvas.className='decoration-fence-canvas';canvas.width=720;canvas.height=300;
- const post=document.createElement('img'),rail=document.createElement('img');
- const paint=()=>{
-  if(!post.complete||!rail.complete||post.naturalWidth<=0||rail.naturalWidth<=0)return;
-  const ctx=canvas.getContext('2d');if(!ctx)return;
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  // Fit three full posts + two dual-rail spans with padding; scale from sprite aspect.
-  const pad=20,postW=48,postH=postW*(post.naturalHeight/post.naturalWidth);
-  const usableH=canvas.height-pad*2,scale=Math.min(1,usableH/postH),drawW=postW*scale,drawH=postH*scale;
-  const lift=22*scale,railGap=[36*scale,62*scale],railThick=14*scale;
-  const spanX=canvas.width-pad*2-drawW,baseY=pad;
-  const placed:[[number,number],[number,number],[number,number]]=[[pad+drawW/2,baseY],[pad+drawW/2+spanX/2,baseY+lift],[pad+drawW/2+spanX,baseY+lift*2]];
-  for(let i=1;i<placed.length;i++){
-   const a=placed[i-1],b=placed[i];
-   for(const height of railGap){
-    ctx.save();ctx.translate(a[0],canvas.height-a[1]-height);ctx.rotate(Math.atan2(a[1]-b[1],b[0]-a[0]));
-    ctx.drawImage(rail,0,-railThick/2,Math.hypot(b[0]-a[0],b[1]-a[1]),railThick);ctx.restore();
-   }
-  }
-  for(const [x,y] of placed)ctx.drawImage(post,x-drawW/2,canvas.height-y-drawH,drawW,drawH);
- };
- post.onload=paint;rail.onload=paint;post.onerror=()=>{};rail.onerror=()=>{};
- post.src=`/assets/${postPath}`;rail.src=`/assets/${railPath}`;
- if(post.complete&&rail.complete)paint();
- wrap.append(canvas);return{root:wrap,images:[post,rail]};
-}
 function renderBuildingDecorations(panel:HTMLElement,category:Exclude<DecorationTab,'background'>,focusKey?:string){
  const items=buildingDecorationItems(own,category);
  if(!items.length){panel.append(text('p','Nenhuma decoração disponível nesta categoria.','muted'));return;}
@@ -1106,27 +1085,24 @@ function renderBuildingDecorations(panel:HTMLElement,category:Exclude<Decoration
   previewStatus.className='decoration-preview-status';previewStatus.replaceChildren(document.createTextNode('Carregando prévia…'));previewStatus.hidden=false;
   if(item.preview.kind==='fence'){
    decorationPreviewRequest.cancel();
-   const preview=fencePreviewNode(item.preview.post,item.preview.rail,previewAlt);
-   // Show the composed fence immediately; individual img loads paint in place.
-   showNode(preview.root);
-   let pending=preview.images.length,failed=false;
-   const settle=()=>{if(!current()||pending>0)return;if(!failed)return;previewStatus.className='decoration-preview-status is-error';previewStatus.hidden=false;previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));button('Tentar novamente',load,previewStatus);};
-   for(const image of preview.images){
-    if(image.complete&&image.naturalWidth>0){pending--;continue;}
-    image.onload=()=>{pending--;settle();};
-    image.onerror=()=>{failed=true;pending--;settle();};
-   }
-   settle();
+   activeFencePreview?.dispose();
+   const preview=createFencePreview(document,item.preview.post,item.preview.rail,previewAlt,{
+    onReady:root=>{if(!current()){preview.dispose();return;}showNode(root);},
+    onError:()=>{if(!current())return;previewStatus.className='decoration-preview-status is-error';previewStatus.hidden=false;previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));button('Tentar novamente',()=>preview.retry(),previewStatus);},
+   });
+   activeFencePreview=preview;
    return;
   }
+  activeFencePreview?.dispose();activeFencePreview=undefined;
   const path=`/assets/${item.preview.path}`;
   void decorationPreviewRequest.show(path,image=>{
    if(!current())return;image.className='decoration-preview';image.alt=previewAlt;showNode(image);decorationVisibleImage=image;
   },()=>{if(!current())return;previewStatus.className='decoration-preview-status is-error';previewStatus.replaceChildren(document.createTextNode('Não foi possível carregar a imagem. '));button('Tentar novamente',load,previewStatus);});
  };
- if(decorationVisibleOwner===currentOwner&&decorationVisiblePath===previewKey&&(item.preview.kind==='fence'?decorationFencePreview:decorationVisibleImage)){
+ const keptFence=item.preview.kind==='fence'&&decorationFencePreview?.dataset.painted==='1'?decorationFencePreview:undefined;
+ if(decorationVisibleOwner===currentOwner&&decorationVisiblePath===previewKey&&(item.preview.kind==='fence'?keptFence:decorationVisibleImage)){
   decorationPreviewRequest.cancel();
-  const kept=item.preview.kind==='fence'?decorationFencePreview!:decorationVisibleImage!;
+  const kept=item.preview.kind==='fence'?keptFence!:decorationVisibleImage!;
   kept.setAttribute?.(item.preview.kind==='fence'?'aria-label':'alt',previewAlt);shown.replaceWith(kept);shown=kept;previewStatus.hidden=true;
  }else load();
  const heading=document.createElement('div');heading.className='decoration-heading';heading.append(text('h3',item.name),text('span',`${decorationIndex+1} / ${items.length}`,'decoration-count'));
@@ -1313,7 +1289,12 @@ element('retry').onclick=()=>retryPending();
 window.addEventListener('offline',()=>{invalidateSocialClock();showConnection('Sem conexão. Reconecte antes de agir.');});
 window.addEventListener('online',()=>{invalidateSocialClock();void refresh();if(api)void reconcilePush(avatarUser,api).catch(()=>{});});
 document.addEventListener('pointerdown',event=>{if(healthPinned&&!['farm','plant-health','tools-bar','tool-tray','farm-header'].some(id=>element(id).contains(event.target as Node)))closeHealth();});
-modal.addEventListener('close',()=>{stopEvents();if(element('modal-title').textContent==='Eventos')stopCalendar();health(healthTile,healthPoint);window.clearInterval(missionsTimer);missionsTimer=undefined;});
+modal.addEventListener('close',()=>{
+ const wasDecorations=modal.classList.contains('decorations-dialog');
+ clearDecorationPreviews();
+ if(wasDecorations)content.replaceChildren();
+ stopEvents();if(element('modal-title').textContent==='Eventos')stopCalendar();health(healthTile,healthPoint);window.clearInterval(missionsTimer);missionsTimer=undefined;
+});
 document.addEventListener('keydown',event=>{if(!own||event.repeat||event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement||(event.target as HTMLElement)?.tagName==='TEXTAREA')return;const shortcut=gameShortcut(event.key,!!visited);if(!shortcut)return;if(shortcut.action==='tool'){if(!modal.open)pickTool(shortcut.tool);return;}if(shortcut.action==='shop')shortcutPanel('Loja',()=>shop());else if(shortcut.action==='deposit')shortcutPanel('Depósito',deposit);else if(shortcut.action==='missions')shortcutPanel('Tarefas',missions);else if(shortcut.action==='plots')shortcutPanel('Terras da fazenda',tileList);else if(shortcut.action==='music')toggleMusic();else if(shortcut.action==='effects')toggleEffects();});
 document.addEventListener('visibilitychange',()=>{syncMusic();invalidateSocialClock();if(!document.hidden)void refresh();});
 window.addEventListener('pageshow',()=>{invalidateSocialClock();if(own)void refresh();});

@@ -1,6 +1,6 @@
 # Task 7 — Revisão consolidada Decoration System V1
 
-**Estado:** correções locais aplicadas; aguarda aprovação final. Sem push/PR/merge/deploy.
+**Estado:** Task 7.1 aplicada (prévia da cerca + limpeza no close). Aguarda aprovação final. Sem push/PR/merge/deploy.
 
 ## Revisor independente
 

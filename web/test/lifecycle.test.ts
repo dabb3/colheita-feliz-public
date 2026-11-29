@@ -12,6 +12,7 @@ import * as avatar from '../src/avatar.ts';
 import * as inviteUrl from '../src/invite-url.ts';
 import * as backgroundCatalog from '../src/background-catalog.ts';
 import {DecorationImageCache,LatestDecorationPreview} from '../src/decoration-images.ts';
+import {createFencePreview} from '../src/decoration-fence-preview.ts';
 import * as events from '../src/events.ts';
 import * as socialCooldowns from '../src/social-cooldowns.ts';
 
@@ -255,9 +256,11 @@ test('late gift failure after navigating away does not affect the next panel',as
  openGift(next.h,next.elements);await next.h.logout();late.resolve(Promise.reject(new TypeError('network unavailable')));await new Promise(r=>setTimeout(r,0));
  assert.equal(next.elements.get('modal').open,false);assert.ok(!text(next.elements.get('modal-content')).includes('Não foi possível'));
 });
-function app(preferences=new Map(),pushLogoutOptions){
+function app(preferences=new Map(),pushLogoutOptions,hooks:{Image?:new()=>HTMLImageElement}={}){
  const intervals=new Map(),elements=new Map(),listeners=new Map(),audioClips=[],observers=[],timeouts=new Map();let nextTimeout=0,monotonic=0;
- const make=(tag='div')=>{const node={tag,value:'',selectedIndex:0,hidden:false,children:[],get childElementCount(){return this.children.length;},attributes:{},dataset:{},style:{setProperty(key,value){this[key]=value;}},scrollTop:0,scrollLeft:0,classList:{add(){},remove(){},toggle(){}},
+ const make=(tag='div')=>{const classes=new Set();const node={tag,value:'',selectedIndex:0,hidden:false,children:[],get childElementCount(){return this.children.length;},attributes:{},dataset:{},style:{setProperty(key,value){this[key]=value;}},scrollTop:0,scrollLeft:0,
+  get className(){return [...classes].join(' ');},set className(value){classes.clear();for(const part of String(value).split(/\s+/))if(part)classes.add(part);},
+  classList:{add(...names){for(const name of names)classes.add(name);},remove(...names){for(const name of names)classes.delete(name);},toggle(name,force){if(force===true||(force===undefined&&!classes.has(name)))classes.add(name);else classes.delete(name);return classes.has(name);},contains(name){return classes.has(name);}},
   replaceChildren(...nodes){if(this.contains(ctx.document.activeElement))ctx.document.activeElement=null;this.children=nodes;},
   append(...nodes){this.children.push(...nodes);},prepend(...nodes){this.children.unshift(...nodes);},insertBefore(node,before){this.children.splice(this.children.indexOf(before),0,node);},replaceChild(node,before){this.children.splice(this.children.indexOf(before),1,node);return before;},replaceWith(node){const parent=descendants(elements.get('modal-content')).find(candidate=>candidate.children.includes(this));parent?.replaceChild(node,this);},
   removeAttribute(key){delete this.attributes[key];},setAttribute(key,value){this.attributes[key]=String(value);},getAttribute(key){return this.attributes[key]??null;},
@@ -271,12 +274,14 @@ function app(preferences=new Map(),pushLogoutOptions){
    return false;
   });},
   querySelector(selector){return this.querySelectorAll(selector)[0]??null;},focus(){if(this.tag==='div'&&this.tabIndex===undefined)return;ctx.document.activeElement=this;},
-  getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler){(this.listenerCounts??={})[name]=(this.listenerCounts[name]??0)+1;(this.listeners??={})[name]=handler;},close(){this.open=false;},showModal(){this.open=true;}};
-  if(tag==='img'){node.complete=true;node.naturalWidth=1478;node.naturalHeight=900;node.decode=async()=>{};}
-  if(tag==='canvas'){node.width=0;node.height=0;node.getContext=()=>({clearRect(){},save(){},restore(){},translate(){},rotate(){},drawImage(){}});}
+  getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),
+  addEventListener(name,handler){(this.listenerCounts??={})[name]=(this.listenerCounts[name]??0)+1;(this.listenerLists??={})[name]=(this.listenerLists[name]??[]);this.listenerLists[name].push(handler);(this.listeners??={})[name]=handler;},
+  close(){this.open=false;for(const handler of this.listenerLists?.close??[])handler();},showModal(){this.open=true;}};
+  if(tag==='img'){node.complete=true;node.naturalWidth=1478;node.naturalHeight=900;node.decode=async()=>{};node.addEventListener=(name,handler)=>{ (node.listenerLists??={})[name]=(node.listenerLists[name]??[]);node.listenerLists[name].push(handler);};node.removeEventListener=(name,handler)=>{const list=node.listenerLists?.[name];if(!list)return;const i=list.indexOf(handler);if(i>=0)list.splice(i,1);};}
+  if(tag==='canvas'){node.width=0;node.height=0;node.drawCount=0;node.getContext=()=>({clearRect(){},save(){},restore(){},translate(){},rotate(){},drawImage(){node.drawCount++;}});}
   return node;};
  const storage={getItem:()=>null,setItem(){},removeItem(){}};
- const ctx={syncMobileCamera(){ctx.cameraSyncs=(ctx.cameraSyncs??0)+1;},setMoreMenuVisiting(value){ctx.moreVisiting=value;},reconcilePush:async()=>{},connectPush:async()=>{},suspendPush:pushLogoutOptions?.suspendPush??(async()=>{}),createClient:()=>({auth:{signOut:pushLogoutOptions?.signOut}}),renderPushSettings:()=>{},setMonotonic(value){monotonic=value;},performance:{now:()=>monotonic},...socialCooldowns,...presentation,...uiPresentation,...backgroundCatalog,...decorations,...decorationMenu,DecorationImageCache,LatestDecorationPreview,...avatar,...inviteUrl,history:{state:null,replaceState(){}},window:{localStorage:{getItem:key=>preferences.get(key)??null,setItem:(key,value)=>preferences.set(key,value)},COLHEITA_CONFIG:{development:!pushLogoutOptions},setInterval(callback,delay){intervals.set(delay,callback);return delay;},clearInterval(id){intervals.delete(id);},setTimeout(callback){const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout(id){timeouts.delete(id);},matchMedia(){return{matches:false};},requestAnimationFrame(callback){callback();return 1;},addEventListener(){}},document:{hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,make(id==='close-modal'||id==='retry'||id==='gift-visit'?'button':'div'));return elements.get(id);},createElement:make,createElementNS(_namespace,tag){return make(tag);},createTextNode:text=>text,addEventListener(name,handler){listeners.set(name,handler);}},location:{href:'http://localhost',origin:'http://localhost'},sessionStorage:storage,navigator:{onLine:true},URL,ApiError,acceptFarm,animalPath:()=>'',animalStatusText:(status)=>status,animalActionLabel:(status)=>status==='READY'?'Recolher produto':null,clearTimeout(){},ResizeObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}},Image:class{constructor(){const image=make('img');image.naturalWidth=1478;image.decode=async()=>{};return image;}},Audio:class{paused=true;playCount=0;loop=false;volume=0;constructor(path){this.path=path;audioClips.push(this);}addEventListener(){}play(){this.paused=false;this.playCount++;return Promise.resolve();}pause(){this.paused=true;}},HTMLInputElement:class{},HTMLSelectElement:class{}};
+ const ctx={syncMobileCamera(){ctx.cameraSyncs=(ctx.cameraSyncs??0)+1;},setMoreMenuVisiting(value){ctx.moreVisiting=value;},reconcilePush:async()=>{},connectPush:async()=>{},suspendPush:pushLogoutOptions?.suspendPush??(async()=>{}),createClient:()=>({auth:{signOut:pushLogoutOptions?.signOut}}),renderPushSettings:()=>{},setMonotonic(value){monotonic=value;},performance:{now:()=>monotonic},...socialCooldowns,...presentation,...uiPresentation,...backgroundCatalog,...decorations,...decorationMenu,DecorationImageCache,LatestDecorationPreview,createFencePreview,...avatar,...inviteUrl,history:{state:null,replaceState(){}},window:{localStorage:{getItem:key=>preferences.get(key)??null,setItem:(key,value)=>preferences.set(key,value)},COLHEITA_CONFIG:{development:!pushLogoutOptions},setInterval(callback,delay){intervals.set(delay,callback);return delay;},clearInterval(id){intervals.delete(id);},setTimeout(callback){const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout(id){timeouts.delete(id);},matchMedia(){return{matches:false};},requestAnimationFrame(callback){callback();return 1;},addEventListener(){}},document:{hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,make(id==='close-modal'||id==='retry'||id==='gift-visit'?'button':'div'));return elements.get(id);},createElement:make,createElementNS(_namespace,tag){return make(tag);},createTextNode:text=>text,addEventListener(name,handler){listeners.set(name,handler);}},location:{href:'http://localhost',origin:'http://localhost'},sessionStorage:storage,navigator:{onLine:true},URL,ApiError,acceptFarm,animalPath:()=>'',animalStatusText:(status)=>status,animalActionLabel:(status)=>status==='READY'?'Recolher produto':null,clearTimeout(){},ResizeObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}},Image:hooks.Image??class{constructor(){const image=make('img');image.naturalWidth=1478;image.decode=async()=>{};return image;}},Audio:class{paused=true;playCount=0;loop=false;volume=0;constructor(path){this.path=path;audioClips.push(this);}addEventListener(){}play(){this.paused=false;this.playCount++;return Promise.resolve();}pause(){this.paused=true;}},HTMLInputElement:class{},HTMLSelectElement:class{}};
  ctx.document.getElementById('farm-header').getBoundingClientRect=()=>({left:0,top:0,width:0,height:0,bottom:0});
  const uiSource=readFileSync(new URL('../src/ui.ts',import.meta.url),'utf8').replace(/^import .*$/mg,'').replace(/^export /mg,'');
  runInNewContext(stripTypeScriptTypes(uiSource),ctx);
@@ -1045,6 +1050,58 @@ test('Decorações rejects repeated taps while an action is busy',async()=>{
   api.pending=null;gate.resolve({result:{success:true,message:'ok'},farm:{...own,revision:'2',coins:'0',ownedMainHouseIds:['default','test_main_house'],activeMainHouseId:'test_main_house'}});
   await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
   assert.match(text(content()),/Equipado/);
+ }finally{decorations.clearVisualTestFixtures();}
+});
+
+test('Decorações fence preview paints via drawImage and X close clears retained previews',async()=>{
+ decorations.installVisualTestFixtures();
+ try{
+  const {h,elements}=app();
+  const catalog=[{id:'test_fence',category:'FENCE',name:'Cerca teste',price:'350000',currency:'GOLD',available:true,classic:false}];
+  h.set({own:{...farm('alice'),decorationCatalog:catalog,ownedFenceIds:['default'],activeFenceId:'default'},api:{pending:null}});
+  h.decorations(true);
+  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+  find('Cercas').onclick();
+  const fence=descendants(content()).find(node=>String(node.className||'').includes('decoration-fence-preview'));
+  const canvas=descendants(content()).find(node=>node.tag==='canvas');
+  assert.ok(fence&&canvas,'composed fence preview mounts a canvas');
+  assert.ok(canvas.drawCount>0,'paint must call drawImage, not only create a canvas');
+  assert.equal(fence.dataset.painted,'1');
+  elements.get('close-modal').onclick();
+  assert.equal(elements.get('modal').open,false);
+  assert.equal(content().children.length,0,'hidden modal must not keep decoration bitmaps');
+  h.decorations(true);find('Cercas').onclick();
+  const again=descendants(content()).find(node=>node.tag==='canvas');
+  assert.ok(again);assert.ok(again.drawCount>0,'reopen paints a fresh fence preview');
+ }finally{decorations.clearVisualTestFixtures();}
+});
+
+test('Decorações ignores a late house preview after the modal was closed',async()=>{
+ decorations.installVisualTestFixtures();
+ try{
+  const pendingDecode=[];
+  const {h,elements}=app(new Map(),undefined,{
+   Image:class{
+    constructor(){
+     const image={tag:'img',complete:false,naturalWidth:0,naturalHeight:0,className:'',alt:'',src:'',dataset:{},
+      setAttribute(key,value){this[key]=value;},
+      decode:()=>new Promise((resolve,reject)=>pendingDecode.push({image,resolve,reject}))};
+     return image;
+    }
+   },
+  });
+  h.set({own:farm('alice'),api:{pending:null}});
+  h.decorations(true);
+  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+  find('Casas').onclick();
+  await new Promise(r=>setTimeout(r,0));
+  assert.ok(pendingDecode.length>=1,'house preview starts decoding');
+  elements.get('close-modal').onclick();
+  assert.equal(content().children.length,0);
+  for(const item of pendingDecode){item.image.naturalWidth=100;item.image.complete=true;item.resolve();}
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(content().children.length,0,'late decode must not restore closed decorations');
+  assert.equal(elements.get('modal').open,false);
  }finally{decorations.clearVisualTestFixtures();}
 });
 
