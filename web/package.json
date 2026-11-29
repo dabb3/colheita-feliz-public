@@ -17,7 +17,8 @@
     "review": "node scripts/review.mjs",
     "test:browser": "playwright test e2e/farm.spec.ts --project=chromium-desktop --project=webkit-iphone --project=webkit-mobile-compact --project=webkit-mobile-large",
     "test:halos": "playwright test --config=playwright.halos.config.ts --project=chromium-desktop --project=webkit-desktop --project=webkit-iphone",
-    "shots:decorations": "npm run build:local && node scripts/decoration-menu-shots.mjs"
+    "shots:decorations": "npm run build:local && node scripts/decoration-menu-shots.mjs",
+    "shots:decorations-farm": "npm run build:local && node scripts/decoration-farm-shots.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0"

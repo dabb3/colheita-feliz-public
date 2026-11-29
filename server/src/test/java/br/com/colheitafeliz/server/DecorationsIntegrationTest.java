@@ -67,7 +67,7 @@ class DecorationsIntegrationTest {
         assertEquals(400, assertThrows(ApiFailure.class, () -> service.command(alice,
                 buy("GARAGE", "test_main_house", "GOLD", revision))).status());
         assertEquals(400, assertThrows(ApiFailure.class, () -> service.command(alice,
-                buy("MAIN_HOUSE", "main_house_ref", "GOLD", revision))).status(), "item indisponível");
+                buy("MAIN_HOUSE", "test_unavailable", "GOLD", revision))).status(), "item indisponível");
         assertEquals(400, assertThrows(ApiFailure.class, () -> service.command(alice,
                 buy("MAIN_HOUSE", "test_main_house", "GREEN", revision))).status());
 
@@ -158,6 +158,80 @@ class DecorationsIntegrationTest {
         assertEquals("test_main_house", farm.get("activeMainHouseId").getAsString());
         assertEquals(java.util.List.of("default", "test_main_house"), ids(farm.getAsJsonArray("ownedMainHouseIds")));
         assertEquals("750000", farm.get("coins").getAsString());
+    }
+
+    @Test void mundoDosDocesCollectionBuysAppliesAndVisitsIndependently() {
+        connectFriends();
+        grantGold(alice, new BigDecimal("1349500"));
+        var farm = service.farm(alice);
+        assertEquals("1350000", farm.get("coins").getAsString());
+
+        var house = service.command(alice, buy("MAIN_HOUSE", Decorations.MUNDO_DOS_DOCES, "GOLD",
+                farm.get("revision").getAsString()));
+        assertTrue(house.getAsJsonObject("result").get("success").getAsBoolean());
+        farm = house.getAsJsonObject("farm");
+        assertEquals("600000", farm.get("coins").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeMainHouseId").getAsString());
+        assertEquals(java.util.List.of("default", Decorations.MUNDO_DOS_DOCES),
+                ids(farm.getAsJsonArray("ownedMainHouseIds")));
+
+        var dog = service.command(alice, buy("DOG_HOUSE", Decorations.MUNDO_DOS_DOCES, "GOLD",
+                farm.get("revision").getAsString()));
+        assertTrue(dog.getAsJsonObject("result").get("success").getAsBoolean());
+        farm = dog.getAsJsonObject("farm");
+        assertEquals("350000", farm.get("coins").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeDogHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeMainHouseId").getAsString());
+
+        var fence = service.command(alice, buy("FENCE", Decorations.MUNDO_DOS_DOCES, "GOLD",
+                farm.get("revision").getAsString()));
+        assertTrue(fence.getAsJsonObject("result").get("success").getAsBoolean());
+        farm = fence.getAsJsonObject("farm");
+        assertEquals("0", farm.get("coins").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeFenceId").getAsString());
+
+        var duplicate = service.command(alice, buy("MAIN_HOUSE", Decorations.MUNDO_DOS_DOCES, "GOLD",
+                farm.get("revision").getAsString()));
+        assertFalse(duplicate.getAsJsonObject("result").get("success").getAsBoolean());
+        assertEquals("0", duplicate.getAsJsonObject("farm").get("coins").getAsString());
+
+        grantGold(alice, new BigDecimal("1000000"));
+        farm = service.farm(alice);
+        var background = service.command(alice, new Command(requestId(), farm.get("revision").getAsString(),
+                "BUY_BACKGROUND", "savana", "GOLD", null, null, null));
+        assertTrue(background.getAsJsonObject("result").get("success").getAsBoolean());
+        farm = background.getAsJsonObject("farm");
+        assertEquals("savana", farm.get("activeBackgroundId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeMainHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeDogHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeFenceId").getAsString());
+
+        var visit = service.visit(bob, alice);
+        assertEquals(Decorations.MUNDO_DOS_DOCES, visit.get("activeMainHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, visit.get("activeDogHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, visit.get("activeFenceId").getAsString());
+        assertEquals("savana", visit.get("activeBackgroundId").getAsString());
+        assertNull(visit.get("ownedMainHouseIds"));
+        assertNull(visit.get("decorationCatalog"));
+
+        var classic = service.command(alice, equip("MAIN_HOUSE", "default", farm.get("revision").getAsString()));
+        assertTrue(classic.getAsJsonObject("result").get("success").getAsBoolean());
+        farm = classic.getAsJsonObject("farm");
+        assertEquals("default", farm.get("activeMainHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeDogHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeFenceId").getAsString());
+        assertEquals("savana", farm.get("activeBackgroundId").getAsString());
+
+        store.close();
+        store = new JdbcOnlineStore(System.getenv("TEST_DATABASE_URL"), "postgres", "", testSchema);
+        service = new OnlineGameService(store, clock, bound -> bound - 1, 5);
+        farm = service.farm(alice);
+        assertEquals("default", farm.get("activeMainHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeDogHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeFenceId").getAsString());
+        assertEquals("savana", farm.get("activeBackgroundId").getAsString());
+        assertEquals(java.util.List.of("default", Decorations.MUNDO_DOS_DOCES),
+                ids(farm.getAsJsonArray("ownedMainHouseIds")));
     }
 
     @Test void failedDecorationReceiptRollsBackBalanceAndOwnership() {

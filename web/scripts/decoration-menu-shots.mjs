@@ -33,15 +33,18 @@ const farm = {
   activeBackgroundId: "default",
   ownedBackgroundIds: ["default"],
   activeMainHouseId: "default",
-  ownedMainHouseIds: ["default"],
+  ownedMainHouseIds: ["default", "mundo_dos_doces"],
   activeDogHouseId: "default",
-  ownedDogHouseIds: ["default"],
+  ownedDogHouseIds: ["default", "mundo_dos_doces"],
   activeFenceId: "default",
-  ownedFenceIds: ["default"],
+  ownedFenceIds: ["default", "mundo_dos_doces"],
   decorationCatalog: [
     { id: "default", category: "MAIN_HOUSE", name: "Casa clássica", price: "0", currency: "GOLD", available: true, classic: true },
+    { id: "mundo_dos_doces", category: "MAIN_HOUSE", name: "Casa Mundo dos Doces", price: "750000", currency: "GOLD", available: true, classic: false },
     { id: "default", category: "DOG_HOUSE", name: "Casinha clássica", price: "0", currency: "GOLD", available: true, classic: true },
+    { id: "mundo_dos_doces", category: "DOG_HOUSE", name: "Casinha Mundo dos Doces", price: "250000", currency: "GOLD", available: true, classic: false },
     { id: "default", category: "FENCE", name: "Cerca clássica", price: "0", currency: "GOLD", available: true, classic: true },
+    { id: "mundo_dos_doces", category: "FENCE", name: "Cerca Mundo dos Doces", price: "350000", currency: "GOLD", available: true, classic: false },
   ],
   tiles: [
     {

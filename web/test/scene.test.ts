@@ -334,5 +334,18 @@ test('building and fence decorations keep classic geometry, fall back while load
  drawn.length=0;scene.update(broken);
  assert.ok(drawn.some(d=>d.path.endsWith('/buildings/main-house.png')||d.path.endsWith('/main-house.png')),
   'failed decoration load falls back to classic');
+
+ const mundo={...classic,activeMainHouseId:'mundo_dos_doces',activeDogHouseId:'mundo_dos_doces',activeFenceId:'mundo_dos_doces'};
+ scene.sprites.clear();scene.failedSprites.clear();pending.length=0;
+ scene.update(mundo);
+ for (const image of [...pending]) image.onload();
+ drawn.length=0;scene.update(mundo);
+ const mundoHouse=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/main-house.png'));
+ const mundoDog=drawn.find(d=>d.path.includes('/decorations/mundo_dos_doces/dog-house.png'));
+ assert.ok(mundoHouse&&mundoDog,'Mundo dos Doces buildings draw from official paths');
+ assert.equal(mundoHouse.args.at(-2),420);
+ assert.equal(mundoDog.args.at(-2),214);
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/mundo_dos_doces/fence-post.png')));
+ assert.ok(drawn.some(d=>d.path.includes('/decorations/mundo_dos_doces/fence-rail.png')));
  scene.close();
 });

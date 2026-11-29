@@ -9,22 +9,27 @@ import static org.junit.jupiter.api.Assertions.*;
 class DecorationsTest {
     @AfterEach void clearFixtures() { Decorations.clearTestFixtures(); }
 
-    @Test void productionCatalogExposesClassicFreeAndKeepsPaidItemsUnavailable() {
+    @Test void productionCatalogExposesClassicAndMundoDosDocesCollection() {
         for (var category : Decorations.Category.values()) {
             var classic = Decorations.require(category, Decorations.DEFAULT);
             assertTrue(classic.available());
             assertEquals(0, classic.price().compareTo(BigDecimal.ZERO));
             assertTrue(classic.classic());
+            var doce = Decorations.require(category, Decorations.MUNDO_DOS_DOCES);
+            assertTrue(doce.available());
+            assertEquals("GOLD", doce.currency());
+            assertFalse(doce.classic());
         }
-        var paid = Decorations.items().stream().filter(item -> !item.classic()).toList();
-        assertFalse(paid.isEmpty());
-        assertTrue(paid.stream().noneMatch(Decorations.Item::available), "itens pagos ficam indisponíveis sem asset oficial");
-        assertEquals(0, Decorations.require(Decorations.Category.MAIN_HOUSE, "main_house_ref").price()
+        assertEquals(0, Decorations.require(Decorations.Category.MAIN_HOUSE, Decorations.MUNDO_DOS_DOCES).price()
                 .compareTo(new BigDecimal("750000")));
-        assertEquals(0, Decorations.require(Decorations.Category.DOG_HOUSE, "dog_house_ref").price()
+        assertEquals(0, Decorations.require(Decorations.Category.DOG_HOUSE, Decorations.MUNDO_DOS_DOCES).price()
                 .compareTo(new BigDecimal("250000")));
-        assertEquals(0, Decorations.require(Decorations.Category.FENCE, "fence_ref").price()
+        assertEquals(0, Decorations.require(Decorations.Category.FENCE, Decorations.MUNDO_DOS_DOCES).price()
                 .compareTo(new BigDecimal("350000")));
+        assertTrue(Decorations.items().stream().filter(item -> !item.classic()).allMatch(Decorations.Item::available));
+        assertNull(Decorations.find(Decorations.Category.MAIN_HOUSE, "main_house_ref"));
+        assertNull(Decorations.find(Decorations.Category.DOG_HOUSE, "dog_house_ref"));
+        assertNull(Decorations.find(Decorations.Category.FENCE, "fence_ref"));
     }
 
     @Test void testFixturesMakePaidPurchasesAvailableWithoutChangingProductionDefaults() {
@@ -33,7 +38,8 @@ class DecorationsTest {
         assertTrue(house.available());
         assertEquals("GOLD", house.currency());
         assertEquals(0, house.price().compareTo(new BigDecimal("750000")));
-        assertTrue(Decorations.require(Decorations.Category.MAIN_HOUSE, "main_house_ref").available() == false);
+        assertFalse(Decorations.require(Decorations.Category.MAIN_HOUSE, "test_unavailable").available());
+        assertTrue(Decorations.require(Decorations.Category.MAIN_HOUSE, Decorations.MUNDO_DOS_DOCES).available());
     }
 
     @Test void stateRejectsUnknownOwnedOrActiveNotOwned() {
