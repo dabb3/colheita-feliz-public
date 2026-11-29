@@ -35,12 +35,16 @@ export const DECORATION_PIXEL_SIZE = {
   FENCE_RAIL: { width: 256, height: 34 },
 } as const;
 
+export const MUNDO_DOS_DOCES = "mundo_dos_doces";
+
 export const MAIN_HOUSE_DECORATIONS: readonly BuildingDecoration[] = [
   { id: DEFAULT_DECORATION, category: "MAIN_HOUSE", path: "classic/buildings/main-house.png" },
+  { id: MUNDO_DOS_DOCES, category: "MAIN_HOUSE", path: "classic/decorations/mundo_dos_doces/main-house.png" },
 ];
 
 export const DOG_HOUSE_DECORATIONS: readonly BuildingDecoration[] = [
   { id: DEFAULT_DECORATION, category: "DOG_HOUSE", path: "classic/buildings/dog-house.png" },
+  { id: MUNDO_DOS_DOCES, category: "DOG_HOUSE", path: "classic/decorations/mundo_dos_doces/dog-house.png" },
 ];
 
 export const FENCE_DECORATIONS: readonly FenceDecoration[] = [
@@ -49,6 +53,12 @@ export const FENCE_DECORATIONS: readonly FenceDecoration[] = [
     category: "FENCE",
     post: "classic/fence/mourao.png",
     rail: "classic/fence/trilho.png",
+  },
+  {
+    id: MUNDO_DOS_DOCES,
+    category: "FENCE",
+    post: "classic/decorations/mundo_dos_doces/fence-post.png",
+    rail: "classic/decorations/mundo_dos_doces/fence-rail.png",
   },
 ];
 

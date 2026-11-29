@@ -9,23 +9,25 @@ import java.util.Set;
 
 /**
  * Catálogo autoritativo de decorações por categoria (casa, casinha, cerca).
- * Fundos continuam em {@link Backgrounds}. Itens pagos de referência ficam
- * indisponíveis até haver asset oficial; testes instalam fixtures locais.
+ * Fundos continuam em {@link Backgrounds}. Coleções oficiais entram com
+ * {@code available=true}; testes também podem instalar fixtures locais.
  */
 final class Decorations {
     static final String DEFAULT = "default";
+    /** Coleção 01 — preços locais propostos; confirmação definitiva do proprietário ainda pendente. */
+    static final String MUNDO_DOS_DOCES = "mundo_dos_doces";
     private static final List<Item> PRODUCTION = List.of(
             classic(Category.MAIN_HOUSE, "Casa clássica"),
             classic(Category.DOG_HOUSE, "Casinha clássica"),
             classic(Category.FENCE, "Cerca clássica"),
-            // Preços de referência — não definitivos; available=false até assets oficiais.
-            paid(Category.MAIN_HOUSE, "main_house_ref", "Casa (referência)", "750000"),
-            paid(Category.DOG_HOUSE, "dog_house_ref", "Casinha (referência)", "250000"),
-            paid(Category.FENCE, "fence_ref", "Cerca (referência)", "350000"));
+            available(Category.MAIN_HOUSE, MUNDO_DOS_DOCES, "Casa Mundo dos Doces", "750000"),
+            available(Category.DOG_HOUSE, MUNDO_DOS_DOCES, "Casinha Mundo dos Doces", "250000"),
+            available(Category.FENCE, MUNDO_DOS_DOCES, "Cerca Mundo dos Doces", "350000"));
     private static final List<Item> TEST_FIXTURES = List.of(
             available(Category.MAIN_HOUSE, "test_main_house", "Casa teste", "750000"),
             available(Category.DOG_HOUSE, "test_dog_house", "Casinha teste", "250000"),
-            available(Category.FENCE, "test_fence", "Cerca teste", "350000"));
+            available(Category.FENCE, "test_fence", "Cerca teste", "350000"),
+            paid(Category.MAIN_HOUSE, "test_unavailable", "Casa indisponível", "1"));
     /** Flag de processo para testes; não usar ThreadLocal — compras concorrentes rodam em outras threads. */
     private static final java.util.concurrent.atomic.AtomicBoolean FIXTURES = new java.util.concurrent.atomic.AtomicBoolean(false);
 
