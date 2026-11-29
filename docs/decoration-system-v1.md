@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Tasks 1–3 aprovadas; **Task 3.1 (refinamento visual) em entrega local**. Assets oficiais ainda não iniciados.
+> **Estado:** Tasks 1–3.1 aprovadas; **Task 4 (coleção Mundo dos Doces) em entrega local**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -35,7 +35,7 @@ O clássico permanece em `classic/buildings/*` e `classic/fence/*`. O build copi
 | Atomicidade débito + aquisição + aplicação | `OnlineGameService.decoration` debita a carteira e chama `tx.saveDecorations` dentro de `store.transaction` do `command`; farm/recibo na mesma TX. Teste `failedDecorationReceiptRollsBackBalanceAndOwnership`. |
 | Compras concorrentes | `JdbcOnlineStore.transaction` trava `actor:`; teste `concurrentDecorationPurchasesChargeOnlyOnceAndSurviveReload` exige exatamente uma cobrança. |
 | Retry / recibo duplicado | Mesmo `requestId` devolve a resposta idempotente (`assertEquals(bought, service.command(alice, buy))` em `buyApplyRejectsAndPreservesBackgroundsIndependently`). |
-| `available=false` | `decoration` lança 400 `Decoração indisponível.`; produção marca `*_ref` com `available=false`; teste compra `main_house_ref`. |
+| `available=false` | `decoration` lança 400 `Decoração indisponível.`; fixture de teste `test_unavailable`; refs `*_ref` removidas na Task 4. |
 | Fixtures só em teste | `Decorations.installTestFixtures` / `clearTestFixtures` chamados apenas em `DecorationsTest` e `DecorationsIntegrationTest`; produção nunca chama; flag default `false`. |
 | Sem inventário de terceiros | Visita: só `active*Id`; `owned*Ids` e `decorationCatalog` omitidos (`oldAndNewAccounts…`, trecho visita em `buyApply…`). |
 | Contas antigas | Sem linha em `farm_decorations` → `Decorations.State.initial()` / clássico (`oldAndNewAccountsDefaultToClassicWithoutPrivateCatalogOnVisits`). |
@@ -361,13 +361,9 @@ Nenhum commit desta lista (exceto o plano) antes da aprovação.
 
 **Cancelada / não aplicar nesta V1.** Decisão WEB ONLY: sem `Scenery`/`Pen`/`GameAssets`/`FarmRenderer`.
 
-### Task 5: Assets oficiais + preços
+### Task 5: Assets oficiais + preços — ABSORVIDA PELA TASK 4
 
-**Bloqueio:** PNGs do proprietário + preços aprovados.
-
-- [ ] Entradas de catálogo, `WebAssets`, docs ONLINE
-- [ ] Testes de compra dos ids reais
-- [ ] Commit local
+Coleção 01 (Mundo dos Doces) integrada na Task 4 com preços locais propostos. Preços definitivos e próxima coleção aguardam revisão do proprietário.
 
 ---
 
@@ -411,7 +407,7 @@ Decorações modal
 
 - Catálogo do servidor decide nome, preço, moeda, disponibilidade, propriedade e ativo.
 - Whitelist visual (`hasVisualDecoration`) esconde ids sem arte conhecida, salvo ownership prévio (fallback clássico).
-- `*_ref` oculto para compra; ownership antigo preservado.
+- Coleção `mundo_dos_doces` na whitelist; refs `*_ref` removidas na Task 4.
 - Fixtures `test_*` só com `installVisualTestFixtures()` (testes); produção não instala.
 - Dia/Tarde/Noite exclusivo de Cenários.
 - Visita: botão Decorações oculto; `decorations()` no-op se `visited`.
@@ -478,9 +474,9 @@ Evidência: quatro abas; Cenários com Dia/Tarde/Noite; cerca composta (mourão+
 
 ### Limitações / pendências
 
-- Itens pagos de casa/cerca aguardam PNGs oficiais + preços aprovados.
+- Coleção 01 integrada na Task 4; preços definitivos ainda pendentes.
 - `layout.spec` continua dependente de API local.
-- Task 4 desktop permanece fora do escopo WEB ONLY.
+- Desktop permanece fora do escopo WEB ONLY.
 
 ---
 
@@ -506,3 +502,96 @@ Evidência: quatro abas; Cenários com Dia/Tarde/Noite; cerca composta (mourão+
 ### Pré-requisito `layout.spec`
 
 API de desenvolvimento em `http://127.0.0.1:8080` com `GET /health` → `{ "development": true }` (login “Testar como Alice”). O `webServer` do Playwright sobe só `:5173`.
+
+---
+
+## 13. Task 4 — Coleção Mundo dos Doces
+
+### IDs e preços (locais / propostos)
+
+| Categoria | ID | Nome | Preço GOLD |
+|---|---|---|---|
+| MAIN_HOUSE | `mundo_dos_doces` | Casa Mundo dos Doces | 750000 |
+| DOG_HOUSE | `mundo_dos_doces` | Casinha Mundo dos Doces | 250000 |
+| FENCE | `mundo_dos_doces` | Cerca Mundo dos Doces | 350000 |
+
+Mesmo id por categoria (estado e ownership já são por categoria). Refs `main_house_ref` / `dog_house_ref` / `fence_ref` removidas — sem registros persistidos dependentes no ambiente local. Preços definitivos dependem de confirmação do proprietário.
+
+### Assets oficiais
+
+Pacote: `mundo-dos-doces-assets-v1.zip` → `web/public/assets/classic/decorations/mundo_dos_doces/`
+
+| Arquivo | Dimensões | SHA-256 |
+|---|---|---|
+| `main-house.png` | 600×400 RGBA | `4bf79773e77dac125440a3f9013e4c7b01fe9476adf59969f33f6fa5ab0920b1` |
+| `dog-house.png` | 320×213 RGBA | `9dada9b80e754f1c14bdb96eb12a5f39ba617a0b06b696bb103ffa82eff14f3b` |
+| `fence-post.png` | 64×240 RGBA | `e54fefe8234fac5b0fcb3299b7382526b28b662ef85a3f8fafaac3cf75681a90` |
+| `fence-rail.png` | 256×34 RGBA | `7e4a2128254c1445fd72aafa9332f4a03505bc0f6db0aeabe92d3f6c7b72b55b` |
+
+Checksums conferem com `manifest.json`. Build `web/dist` copia bytes idênticos. ZIP e imagem de simulação fora do bundle.
+
+### Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `web/public/assets/classic/decorations/mundo_dos_doces/*.png` | Assets oficiais (inalterados) |
+| `server/.../Decorations.java` | Catálogo produção disponível + fixture `test_unavailable` |
+| `web/src/decoration-catalog.ts` | Whitelist visual + paths explícitos |
+| `server/.../DecorationsTest.java` | Produção Mundo dos Doces |
+| `server/.../DecorationsIntegrationTest.java` | Compra/visita/persistência da coleção |
+| `web/test/decoration-catalog.test.ts` / `scene.test.ts` | Paths, fallback, geometria |
+| `web/scripts/decoration-farm-shots.mjs` | Capturas Task 4 |
+| `web/package.json` | `shots:decorations-farm` |
+
+Geometria da cena intacta: casa (735, 420), casinha (214), cerca original.
+
+### Capturas
+
+`web/test-results/decoration-task4/` (gitignored), desktop Chromium + mobile WebKit:
+
+- clássico dia; Mundo completo dia/tarde/noite; misto + savana; menus Casas/Casinhas/Cercas; visita ao amigo.
+
+Transparência e posicionamento ok nas capturas; **sem alteração dos PNGs aprovados**.
+
+### Testes executados
+
+| Comando | Resultado |
+|---|---|
+| `:server:test` (Decorations + suíte) | ok |
+| `:server:integrationTest` Decorations* | ok (PostgreSQL descartável `:55439`) |
+| `:core:test` | ok |
+| `npm test` | 452 pass / 0 fail |
+| `tsc --noEmit` / `build:local` | ok; SHA-256 dos 4 PNGs idênticos no dist |
+| Playwright `farm.spec` Chromium + WebKit mobile | 14 pass / 9 skip; **1 fail ambiental** `shop-mobile-large` (297 px, Loja — fora de decorações; baselines **não** atualizadas) |
+| Playwright `layout.spec` Chromium + WebKit desktop | ok com API `:8080` |
+
+### Testes não executados
+
+| Item | Justificativa |
+|---|---|
+| Safari iOS Simulator | Ambiente Windows; não provisionado |
+| `layout.spec` projetos iPhone | Não pedidos como bloqueio; desktop Chromium/WebKit cobertos |
+| CI remota / push | Proibido nesta entrega |
+
+### Commits locais (Task 4)
+
+1. `b391996` — Adiciona assets oficiais Mundo dos Doces.
+2. `433d531` — Integra catálogo do servidor e catálogo visual Mundo dos Doces.
+3. `2d9aff6` — Adiciona testes integrados da coleção Mundo dos Doces.
+4. *(este commit)* — Documenta Task 4.
+
+Author/Committer: `Lucas <92616676+dabb3@users.noreply.github.com>`.
+
+### Confirmações obrigatórias
+
+- **DESKTOP: SEM NOVAS IMPLEMENTAÇÕES**
+- **PUSH: NÃO REALIZADO**
+- **PULL REQUEST: NÃO CRIADO**
+- **MERGE: NÃO REALIZADO**
+- **DEPLOY: NÃO REALIZADO**
+
+### Riscos / pendências
+
+- Preços 750k/250k/350k são **propostos locais** até confirmação do proprietário.
+- Baseline `shop-mobile-large-webkit-mobile-large-win32.png` diverge 297 px na Loja (não tocada); preservar as 12 imagens de referência.
+- Aguardar revisão antes de outra coleção ou publicação.
