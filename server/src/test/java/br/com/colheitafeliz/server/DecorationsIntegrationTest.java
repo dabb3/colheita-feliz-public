@@ -234,6 +234,84 @@ class DecorationsIntegrationTest {
                 ids(farm.getAsJsonArray("ownedMainHouseIds")));
     }
 
+    @Test void mundoDosDocesHttpRoundTripKeepsSameItemIdIndependentPerCategory() throws Exception {
+        connectFriends();
+        grantGold(alice, new BigDecimal("1349500"));
+        Authenticator auth = header -> {
+            if ("Bearer alice".equals(header)) return new Authenticator.Identity(alice, "Alice");
+            if ("Bearer bob".equals(header)) return new Authenticator.Identity(bob, "Bob");
+            throw new ApiFailure(401, "unauthorized");
+        };
+        try (var http = new GameHttpServer(new java.net.InetSocketAddress("127.0.0.1", 0), service, auth,
+                java.util.Set.of("http://127.0.0.1:5173"), true, clock);
+             var client = java.net.http.HttpClient.newHttpClient()) {
+            http.start();
+            String base = "http://127.0.0.1:" + http.port();
+
+            var farm = getFarm(client, base, "alice");
+            assertEquals("1350000", farm.get("coins").getAsString());
+            assertTrue(farm.getAsJsonArray("decorationCatalog").toString().contains(Decorations.MUNDO_DOS_DOCES));
+
+            farm = postAction(client, base, "alice", buyBody("MAIN_HOUSE", Decorations.MUNDO_DOS_DOCES, farm));
+            assertEquals("600000", farm.get("coins").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeMainHouseId").getAsString());
+
+            farm = postAction(client, base, "alice", buyBody("DOG_HOUSE", Decorations.MUNDO_DOS_DOCES, farm));
+            assertEquals("350000", farm.get("coins").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeDogHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeMainHouseId").getAsString());
+
+            farm = postAction(client, base, "alice", buyBody("FENCE", Decorations.MUNDO_DOS_DOCES, farm));
+            assertEquals("0", farm.get("coins").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeFenceId").getAsString());
+
+            var duplicate = postActionRaw(client, base, "alice", buyBody("MAIN_HOUSE", Decorations.MUNDO_DOS_DOCES, farm));
+            assertFalse(duplicate.getAsJsonObject("result").get("success").getAsBoolean());
+            farm = duplicate.getAsJsonObject("farm");
+            assertEquals("0", farm.get("coins").getAsString());
+
+            farm = postAction(client, base, "alice", equipBody("MAIN_HOUSE", "default", farm));
+            assertEquals("default", farm.get("activeMainHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeDogHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeFenceId").getAsString());
+
+            farm = postAction(client, base, "alice", equipBody("MAIN_HOUSE", Decorations.MUNDO_DOS_DOCES, farm));
+            assertEquals(Decorations.MUNDO_DOS_DOCES, farm.get("activeMainHouseId").getAsString());
+            assertEquals("0", farm.get("coins").getAsString());
+
+            var reloaded = getFarm(client, base, "alice");
+            assertEquals(Decorations.MUNDO_DOS_DOCES, reloaded.get("activeMainHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, reloaded.get("activeDogHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, reloaded.get("activeFenceId").getAsString());
+            assertEquals(java.util.List.of("default", Decorations.MUNDO_DOS_DOCES),
+                    ids(reloaded.getAsJsonArray("ownedMainHouseIds")));
+            assertEquals(java.util.List.of("default", Decorations.MUNDO_DOS_DOCES),
+                    ids(reloaded.getAsJsonArray("ownedDogHouseIds")));
+            assertEquals(java.util.List.of("default", Decorations.MUNDO_DOS_DOCES),
+                    ids(reloaded.getAsJsonArray("ownedFenceIds")));
+
+            var visit = client.send(java.net.http.HttpRequest.newBuilder(
+                            java.net.URI.create(base + "/v1/farms/" + alice + "/visit"))
+                    .header("Authorization", "Bearer bob").GET().build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, visit.statusCode(), visit.body());
+            var visited = com.google.gson.JsonParser.parseString(visit.body()).getAsJsonObject();
+            assertEquals(Decorations.MUNDO_DOS_DOCES, visited.get("activeMainHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, visited.get("activeDogHouseId").getAsString());
+            assertEquals(Decorations.MUNDO_DOS_DOCES, visited.get("activeFenceId").getAsString());
+            assertNull(visited.get("ownedMainHouseIds"));
+            assertNull(visited.get("decorationCatalog"));
+        }
+
+        store.close();
+        store = new JdbcOnlineStore(System.getenv("TEST_DATABASE_URL"), "postgres", "", testSchema);
+        service = new OnlineGameService(store, clock, bound -> bound - 1, 5);
+        var afterRestart = service.farm(alice);
+        assertEquals(Decorations.MUNDO_DOS_DOCES, afterRestart.get("activeMainHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, afterRestart.get("activeDogHouseId").getAsString());
+        assertEquals(Decorations.MUNDO_DOS_DOCES, afterRestart.get("activeFenceId").getAsString());
+    }
+
     @Test void failedDecorationReceiptRollsBackBalanceAndOwnership() {
         grantGold(alice, new BigDecimal("1500000"));
         var original = service.farm(alice);
@@ -267,6 +345,40 @@ class DecorationsIntegrationTest {
 
     private Command equip(String category, String itemId, String revision) {
         return new Command(requestId(), revision, "EQUIP_DECORATION", itemId, null, null, null, null, null, null, null, category);
+    }
+
+    private String buyBody(String category, String itemId, JsonObject farm) {
+        return "{\"requestId\":\"" + requestId() + "\",\"expectedRevision\":\"" + farm.get("revision").getAsString()
+                + "\",\"action\":\"BUY_DECORATION\",\"itemId\":\"" + itemId + "\",\"currency\":\"GOLD\",\"category\":\""
+                + category + "\"}";
+    }
+
+    private String equipBody(String category, String itemId, JsonObject farm) {
+        return "{\"requestId\":\"" + requestId() + "\",\"expectedRevision\":\"" + farm.get("revision").getAsString()
+                + "\",\"action\":\"EQUIP_DECORATION\",\"itemId\":\"" + itemId + "\",\"category\":\"" + category + "\"}";
+    }
+
+    private JsonObject getFarm(java.net.http.HttpClient client, String base, String bearer) throws Exception {
+        var response = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/v1/me/farm"))
+                .header("Authorization", "Bearer " + bearer).GET().build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+        return com.google.gson.JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
+    private JsonObject postAction(java.net.http.HttpClient client, String base, String bearer, String body) throws Exception {
+        var raw = postActionRaw(client, base, bearer, body);
+        assertTrue(raw.getAsJsonObject("result").get("success").getAsBoolean(), raw.toString());
+        return raw.getAsJsonObject("farm");
+    }
+
+    private JsonObject postActionRaw(java.net.http.HttpClient client, String base, String bearer, String body) throws Exception {
+        var response = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/v1/me/actions"))
+                .header("Authorization", "Bearer " + bearer).header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+        return com.google.gson.JsonParser.parseString(response.body()).getAsJsonObject();
     }
 
     private void grantGold(UUID player, BigDecimal amount) {
