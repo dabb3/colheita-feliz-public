@@ -28,6 +28,12 @@ import {
   animalProductPath,
   type TileEffect,
 } from "./presentation.ts";
+import {
+  DEFAULT_DECORATION,
+  dogHousePath,
+  fencePaths,
+  mainHousePath,
+} from "./decoration-catalog.ts";
 
 type Sprite = {
   image: HTMLImageElement | HTMLCanvasElement;
@@ -610,7 +616,7 @@ export class Scene {
     const progress = Math.max(0, Math.min(1, (performance.now() - applied.started) / 300));
     return 0.28 + 0.72 * (1 - (1 - progress) ** 3);
   }
-  private fence(points: number[][]) {
+  private fence(points: number[][], postPath: string, railPath: string) {
     const ctx = this.ctx;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
@@ -619,7 +625,7 @@ export class Scene {
         ctx.save();
         ctx.translate(a[0], 900 - a[1] - height);
         ctx.rotate(Math.atan2(a[1] - b[1], b[0] - a[0]));
-        const s = this.sprite("classic/fence/trilho.png");
+        const s = this.sprite(railPath);
         if (s)
           ctx.drawImage(
             s.image,
@@ -631,8 +637,23 @@ export class Scene {
         ctx.restore();
       }
     }
-    for (const [x, y] of points)
-      this.thing("classic/fence/mourao.png", x, 903 - y, 25);
+    for (const [x, y] of points) this.thing(postPath, x, 903 - y, 25);
+  }
+  /** Prefer selected art when ready; keep classic on screen while it loads or if it fails. */
+  private decorationThing(preferred: string, fallback: string, x: number, bottom: number, width: number) {
+    const sprite = this.sprite(preferred) ?? this.sprite(fallback);
+    if (sprite) this.drawSprite(sprite, x, bottom, width);
+  }
+  /** Fence post+rail swap together so styles never mix mid-load. */
+  private resolvedFencePaths(id?: string | null): { post: string; rail: string } {
+    const selected = fencePaths(id);
+    const classic = fencePaths(DEFAULT_DECORATION);
+    const post = this.sprite(selected.post);
+    const rail = this.sprite(selected.rail);
+    if (post && rail) return selected;
+    this.sprite(classic.post);
+    this.sprite(classic.rail);
+    return classic;
   }
   private draw() {
     if (document.hidden) return;
@@ -656,32 +677,55 @@ export class Scene {
     if (background) this.lastBackground = background;
     // The 1478 × 1064 art is stretched to the 1600 × 900 world so the whole picture shows, as in the file.
     if (background) ctx.drawImage(background.image, 0, 0, 1600, 900);
-    this.thing("classic/buildings/dog-house.png", 410, 900 - 556, 214);
-    this.thing("classic/buildings/main-house.png", 735, 900 - 540, 420);
-    this.fence([
-      [1108, 494],
-      [1180, 509],
-      [1262, 521],
-      [1350, 528],
-      [1440, 530],
-      [1530, 525],
-      [1620, 517],
-    ]);
+    const houseId = this.farm?.activeMainHouseId;
+    const dogHouseId = this.farm?.activeDogHouseId;
+    const fence = this.resolvedFencePaths(this.farm?.activeFenceId);
+    this.decorationThing(
+      dogHousePath(dogHouseId),
+      dogHousePath(DEFAULT_DECORATION),
+      410,
+      900 - 556,
+      214,
+    );
+    this.decorationThing(
+      mainHousePath(houseId),
+      mainHousePath(DEFAULT_DECORATION),
+      735,
+      900 - 540,
+      420,
+    );
+    this.fence(
+      [
+        [1108, 494],
+        [1180, 509],
+        [1262, 521],
+        [1350, 528],
+        [1440, 530],
+        [1530, 525],
+        [1620, 517],
+      ],
+      fence.post,
+      fence.rail,
+    );
     if (!this.farm) return;
     const seconds = performance.now() / 1000,
       sleep = period === "night";
     for (const animal of this.farm.animals)
       if (animalInsidePen(animal.id)) this.drawAnimal(animal, seconds, sleep);
-    this.fence([
-      [986, 410],
-      [1072, 370],
-      [1160, 334],
-      [1250, 304],
-      [1342, 280],
-      [1434, 262],
-      [1526, 250],
-      [1618, 244],
-    ]);
+    this.fence(
+      [
+        [986, 410],
+        [1072, 370],
+        [1160, 334],
+        [1250, 304],
+        [1342, 280],
+        [1434, 262],
+        [1526, 250],
+        [1618, 244],
+      ],
+      fence.post,
+      fence.rail,
+    );
     for (const animal of this.farm.animals)
       if (animalLayer(animal.id) === "back" && !animalInsidePen(animal.id))
         this.drawAnimal(animal, seconds, sleep);
