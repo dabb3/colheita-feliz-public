@@ -117,6 +117,21 @@ export interface Farm {
   activeBackgroundId?: string;
   ownedBackgroundIds?: string[];
   backgroundPrice?: string;
+  activeMainHouseId?: string;
+  activeDogHouseId?: string;
+  activeFenceId?: string;
+  ownedMainHouseIds?: string[];
+  ownedDogHouseIds?: string[];
+  ownedFenceIds?: string[];
+  decorationCatalog?: {
+    id: string;
+    category: "MAIN_HOUSE" | "DOG_HOUSE" | "FENCE";
+    name: string;
+    price: string;
+    currency: string;
+    available: boolean;
+    classic: boolean;
+  }[];
   equippedTitle?: string | null;
   weeklyTasks?: {
     weekStartsAt: string;
