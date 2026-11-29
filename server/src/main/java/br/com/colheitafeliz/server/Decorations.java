@@ -14,15 +14,23 @@ import java.util.Set;
  */
 final class Decorations {
     static final String DEFAULT = "default";
-    /** Coleção 01 — preços locais propostos; confirmação definitiva do proprietário ainda pendente. */
+    /** Preços locais propostos; confirmação definitiva do proprietário ainda pendente. */
+    static final String FLORESTA_ENCANTADA = "floresta_encantada";
+    static final String JARDIM_ORIENTAL = "jardim_oriental";
     static final String MUNDO_DOS_DOCES = "mundo_dos_doces";
-    private static final List<Item> PRODUCTION = List.of(
-            classic(Category.MAIN_HOUSE, "Casa clássica"),
-            classic(Category.DOG_HOUSE, "Casinha clássica"),
-            classic(Category.FENCE, "Cerca clássica"),
-            available(Category.MAIN_HOUSE, MUNDO_DOS_DOCES, "Casa Mundo dos Doces", "750000"),
-            available(Category.DOG_HOUSE, MUNDO_DOS_DOCES, "Casinha Mundo dos Doces", "250000"),
-            available(Category.FENCE, MUNDO_DOS_DOCES, "Cerca Mundo dos Doces", "350000"));
+    static final String PLANETA_ALIENIGENA = "planeta_alienigena";
+    static final String TERRA_VULCANICA = "terra_vulcanica";
+    static final String TROPICAL = "tropical";
+
+    private static final List<String> PAID_COLLECTIONS = List.of(
+            FLORESTA_ENCANTADA,
+            JARDIM_ORIENTAL,
+            MUNDO_DOS_DOCES,
+            PLANETA_ALIENIGENA,
+            TERRA_VULCANICA,
+            TROPICAL);
+
+    private static final List<Item> PRODUCTION = buildProduction();
     private static final List<Item> TEST_FIXTURES = List.of(
             available(Category.MAIN_HOUSE, "test_main_house", "Casa teste", "750000"),
             available(Category.DOG_HOUSE, "test_dog_house", "Casinha teste", "250000"),
@@ -123,6 +131,31 @@ final class Decorations {
 
     static boolean knownPaidId(String id) {
         return items().stream().anyMatch(item -> !item.classic() && item.id().equals(id));
+    }
+
+    private static List<Item> buildProduction() {
+        var items = new ArrayList<Item>();
+        items.add(classic(Category.MAIN_HOUSE, "Casa clássica"));
+        items.add(classic(Category.DOG_HOUSE, "Casinha clássica"));
+        items.add(classic(Category.FENCE, "Cerca clássica"));
+        for (String id : PAID_COLLECTIONS) {
+            items.add(available(Category.MAIN_HOUSE, id, "Casa " + displayName(id), "750000"));
+            items.add(available(Category.DOG_HOUSE, id, "Casinha " + displayName(id), "250000"));
+            items.add(available(Category.FENCE, id, "Cerca " + displayName(id), "350000"));
+        }
+        return List.copyOf(items);
+    }
+
+    private static String displayName(String id) {
+        return switch (id) {
+            case FLORESTA_ENCANTADA -> "Floresta Encantada";
+            case JARDIM_ORIENTAL -> "Jardim Oriental";
+            case MUNDO_DOS_DOCES -> "Mundo dos Doces";
+            case PLANETA_ALIENIGENA -> "Planeta Alienígena";
+            case TERRA_VULCANICA -> "Terra Vulcânica";
+            case TROPICAL -> "Tropical";
+            default -> id;
+        };
     }
 
     private static Item classic(Category category, String name) {

@@ -3,7 +3,7 @@
  * Paths are explicit; never derive a file path from a raw server id.
  * Prices, ownership and availability stay on the server catalog.
  *
- * Future paid collections ship under:
+ * Paid collections ship under:
  *   classic/decorations/<collection>/main-house.png
  *   classic/decorations/<collection>/dog-house.png
  *   classic/decorations/<collection>/fence-post.png
@@ -27,39 +27,61 @@ export interface FenceDecoration {
   rail: string;
 }
 
-/** Reference pixel sizes for official web assets (owner-supplied later). */
+/** Delivered designer PNG sizes (web scale is controlled by the renderer). */
 export const DECORATION_PIXEL_SIZE = {
-  MAIN_HOUSE: { width: 600, height: 400 },
-  DOG_HOUSE: { width: 320, height: 213 },
+  MAIN_HOUSE: { width: 1536, height: 1024 },
+  DOG_HOUSE: { width: 1536, height: 1024 },
   FENCE_POST: { width: 64, height: 240 },
   FENCE_RAIL: { width: 256, height: 34 },
 } as const;
 
+/** Stable paid collection ids shared with the server catalog. */
+export const PAID_DECORATION_COLLECTIONS = [
+  "floresta_encantada",
+  "jardim_oriental",
+  "mundo_dos_doces",
+  "planeta_alienigena",
+  "terra_vulcanica",
+  "tropical",
+] as const;
+
+export type PaidDecorationCollection = (typeof PAID_DECORATION_COLLECTIONS)[number];
+
+/** @deprecated Prefer PAID_DECORATION_COLLECTIONS; kept for existing imports. */
 export const MUNDO_DOS_DOCES = "mundo_dos_doces";
 
+function building(id: string, category: "MAIN_HOUSE" | "DOG_HOUSE", file: "main-house.png" | "dog-house.png"): BuildingDecoration {
+  if (id === DEFAULT_DECORATION) {
+    return { id, category, path: `classic/buildings/${file}` };
+  }
+  return { id, category, path: `classic/decorations/${id}/${file}` };
+}
+
+function fence(id: string): FenceDecoration {
+  if (id === DEFAULT_DECORATION) {
+    return { id, category: "FENCE", post: "classic/fence/mourao.png", rail: "classic/fence/trilho.png" };
+  }
+  return {
+    id,
+    category: "FENCE",
+    post: `classic/decorations/${id}/fence-post.png`,
+    rail: `classic/decorations/${id}/fence-rail.png`,
+  };
+}
+
 export const MAIN_HOUSE_DECORATIONS: readonly BuildingDecoration[] = [
-  { id: DEFAULT_DECORATION, category: "MAIN_HOUSE", path: "classic/buildings/main-house.png" },
-  { id: MUNDO_DOS_DOCES, category: "MAIN_HOUSE", path: "classic/decorations/mundo_dos_doces/main-house.png" },
+  building(DEFAULT_DECORATION, "MAIN_HOUSE", "main-house.png"),
+  ...PAID_DECORATION_COLLECTIONS.map((id) => building(id, "MAIN_HOUSE", "main-house.png")),
 ];
 
 export const DOG_HOUSE_DECORATIONS: readonly BuildingDecoration[] = [
-  { id: DEFAULT_DECORATION, category: "DOG_HOUSE", path: "classic/buildings/dog-house.png" },
-  { id: MUNDO_DOS_DOCES, category: "DOG_HOUSE", path: "classic/decorations/mundo_dos_doces/dog-house.png" },
+  building(DEFAULT_DECORATION, "DOG_HOUSE", "dog-house.png"),
+  ...PAID_DECORATION_COLLECTIONS.map((id) => building(id, "DOG_HOUSE", "dog-house.png")),
 ];
 
 export const FENCE_DECORATIONS: readonly FenceDecoration[] = [
-  {
-    id: DEFAULT_DECORATION,
-    category: "FENCE",
-    post: "classic/fence/mourao.png",
-    rail: "classic/fence/trilho.png",
-  },
-  {
-    id: MUNDO_DOS_DOCES,
-    category: "FENCE",
-    post: "classic/decorations/mundo_dos_doces/fence-post.png",
-    rail: "classic/decorations/mundo_dos_doces/fence-rail.png",
-  },
+  fence(DEFAULT_DECORATION),
+  ...PAID_DECORATION_COLLECTIONS.map((id) => fence(id)),
 ];
 
 /** Test-only visual packs reuse classic art; production never installs them. */
