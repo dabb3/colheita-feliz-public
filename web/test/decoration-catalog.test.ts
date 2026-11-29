@@ -6,8 +6,11 @@ import {
   DOG_HOUSE_DECORATIONS,
   FENCE_DECORATIONS,
   MAIN_HOUSE_DECORATIONS,
+  clearVisualTestFixtures,
   dogHousePath,
   fencePaths,
+  hasVisualDecoration,
+  installVisualTestFixtures,
   mainHousePath,
 } from '../src/decoration-catalog.ts';
 
@@ -34,5 +37,18 @@ test('unknown or missing decoration ids fall back to classic paths without inven
   assert.equal(mainHousePath(id),'classic/buildings/main-house.png');
   assert.equal(dogHousePath(id),'classic/buildings/dog-house.png');
   assert.deepEqual(fencePaths(id),{post:'classic/fence/mourao.png',rail:'classic/fence/trilho.png'});
+  assert.equal(hasVisualDecoration('MAIN_HOUSE', id??''), id===DEFAULT_DECORATION);
  }
+});
+
+test('visual test fixtures stay opt-in and never alter the production whitelist',()=>{
+ assert.equal(hasVisualDecoration('MAIN_HOUSE','test_main_house'),false);
+ installVisualTestFixtures();
+ try{
+  assert.equal(hasVisualDecoration('MAIN_HOUSE','test_main_house'),true);
+  assert.equal(hasVisualDecoration('DOG_HOUSE','test_dog_house'),true);
+  assert.equal(hasVisualDecoration('FENCE','test_fence'),true);
+  assert.equal(MAIN_HOUSE_DECORATIONS.length,1);
+ }finally{clearVisualTestFixtures();}
+ assert.equal(hasVisualDecoration('MAIN_HOUSE','test_main_house'),false);
 });
