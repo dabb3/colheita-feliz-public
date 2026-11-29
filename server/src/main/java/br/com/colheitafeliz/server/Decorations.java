@@ -14,7 +14,7 @@ import java.util.Set;
  */
 final class Decorations {
     static final String DEFAULT = "default";
-    /** Preços locais propostos; confirmação definitiva do proprietário ainda pendente. */
+    /** Preços aprovados pelo proprietário (Task 8): casa 750000, casinha 250000, cerca 350000 GOLD. */
     static final String FLORESTA_ENCANTADA = "floresta_encantada";
     static final String JARDIM_ORIENTAL = "jardim_oriental";
     static final String MUNDO_DOS_DOCES = "mundo_dos_doces";

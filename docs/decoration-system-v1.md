@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Tasks 1–6 entregues; **Task 7 revisão consolidada** com correções locais (prune onload, cache de prévia, enquadramento de capturas). Aguarda aprovação final. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
+> **Estado:** Tasks 1–7.1 entregues; **Task 8 release readiness** documentada. Preços **aprovados** pelo proprietário (750k / 250k / 350k GOLD). Escopo funcional congelado. Publicação aguarda autorização expressa.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
