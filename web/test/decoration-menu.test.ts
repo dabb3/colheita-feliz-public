@@ -7,6 +7,7 @@ import {
 import {
   buildingDecorationItems,
   decorationTabLabel,
+  decorationTabShortLabel,
 } from '../src/decoration-menu.ts';
 import type { Farm } from '../src/types.ts';
 
@@ -29,6 +30,8 @@ test('tab labels cover the four Decorações categories', () => {
   assert.equal(decorationTabLabel('MAIN_HOUSE'), 'Casas');
   assert.equal(decorationTabLabel('DOG_HOUSE'), 'Casas do cachorro');
   assert.equal(decorationTabLabel('FENCE'), 'Cercas');
+  assert.equal(decorationTabShortLabel('DOG_HOUSE'), 'Casinhas');
+  assert.equal(decorationTabShortLabel('MAIN_HOUSE'), 'Casas');
 });
 
 test('empty or missing catalog still exposes the free classic item as active', () => {

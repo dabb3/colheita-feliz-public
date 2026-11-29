@@ -273,6 +273,7 @@ function app(preferences=new Map(),pushLogoutOptions){
   querySelector(selector){return this.querySelectorAll(selector)[0]??null;},focus(){if(this.tag==='div'&&this.tabIndex===undefined)return;ctx.document.activeElement=this;},
   getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900}),addEventListener(name,handler){(this.listenerCounts??={})[name]=(this.listenerCounts[name]??0)+1;(this.listeners??={})[name]=handler;},close(){this.open=false;},showModal(){this.open=true;}};
   if(tag==='img'){node.complete=true;node.naturalWidth=1478;node.naturalHeight=900;node.decode=async()=>{};}
+  if(tag==='canvas'){node.width=0;node.height=0;node.getContext=()=>({clearRect(){},save(){},restore(){},translate(){},rotate(){},drawImage(){}});}
   return node;};
  const storage={getItem:()=>null,setItem(){},removeItem(){}};
  const ctx={syncMobileCamera(){ctx.cameraSyncs=(ctx.cameraSyncs??0)+1;},setMoreMenuVisiting(value){ctx.moreVisiting=value;},reconcilePush:async()=>{},connectPush:async()=>{},suspendPush:pushLogoutOptions?.suspendPush??(async()=>{}),createClient:()=>({auth:{signOut:pushLogoutOptions?.signOut}}),renderPushSettings:()=>{},setMonotonic(value){monotonic=value;},performance:{now:()=>monotonic},...socialCooldowns,...presentation,...uiPresentation,...backgroundCatalog,...decorations,...decorationMenu,DecorationImageCache,LatestDecorationPreview,...avatar,...inviteUrl,history:{state:null,replaceState(){}},window:{localStorage:{getItem:key=>preferences.get(key)??null,setItem:(key,value)=>preferences.set(key,value)},COLHEITA_CONFIG:{development:!pushLogoutOptions},setInterval(callback,delay){intervals.set(delay,callback);return delay;},clearInterval(id){intervals.delete(id);},setTimeout(callback){const id=++nextTimeout;timeouts.set(id,callback);return id;},clearTimeout(id){timeouts.delete(id);},matchMedia(){return{matches:false};},requestAnimationFrame(callback){callback();return 1;},addEventListener(){}},document:{hidden:false,getElementById(id){if(!elements.has(id))elements.set(id,make(id==='close-modal'||id==='retry'||id==='gift-visit'?'button':'div'));return elements.get(id);},createElement:make,createElementNS(_namespace,tag){return make(tag);},createTextNode:text=>text,addEventListener(name,handler){listeners.set(name,handler);}},location:{href:'http://localhost',origin:'http://localhost'},sessionStorage:storage,navigator:{onLine:true},URL,ApiError,acceptFarm,animalPath:()=>'',animalStatusText:(status)=>status,animalActionLabel:(status)=>status==='READY'?'Recolher produto':null,clearTimeout(){},ResizeObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}},Image:class{constructor(){const image=make('img');image.naturalWidth=1478;image.decode=async()=>{};return image;}},Audio:class{paused=true;playCount=0;loop=false;volume=0;constructor(path){this.path=path;audioClips.push(this);}addEventListener(){}play(){this.paused=false;this.playCount++;return Promise.resolve();}pause(){this.paused=true;}},HTMLInputElement:class{},HTMLSelectElement:class{}};
@@ -932,6 +933,18 @@ test('visited wallet shows the public title next to the VIP badge',()=>{
  assert.ok(descendants(wallet).some(node=>node.className==='vip-badge'||String(node.className).includes('vip')),'VIP continua visível');
 });
 
+test('Decorações hides carousel arrows when a category has only one item',()=>{
+ const {h,elements}=app();
+ h.set({own:farm('alice'),api:{pending:null}});
+ h.decorations(true);
+ const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
+ assert.equal(find('Próximo fundo').hidden,false);
+ find('Casas').onclick();
+ assert.equal(find('Próximo item').hidden,true);
+ assert.equal(find('Item anterior').hidden,true);
+ assert.ok(descendants(content()).some(node=>String(node.className||'')==='decoration-stage is-single'));
+});
+
 test('Decorações shows one pack at a time, confirms the purchase and applies owned packs for free',async()=>{
  const {h,elements}=app(),sent=[];
  const own={...farm('alice'),coins:'1000000',activeBackgroundId:'default',ownedBackgroundIds:['default','outono'],backgroundPrice:'1000000'};
@@ -939,7 +952,7 @@ test('Decorações shows one pack at a time, confirms the purchase and applies o
  h.decorations(true);
  const content=()=>elements.get('modal-content'),find=label=>descendants(content()).find(node=>node.getAttribute?.('aria-label')===label||node.textContent===label);
  assert.equal(elements.get('modal-title').textContent,'Decorações');
- assert.deepEqual(['Cenários','Casas','Casas do cachorro','Cercas'],descendants(content()).filter(node=>node.getAttribute?.('role')==='tab').map(node=>node.textContent));
+ assert.deepEqual(['Cenários','Casas','Casas do cachorro','Cercas'],descendants(content()).filter(node=>node.getAttribute?.('role')==='tab').map(node=>node.getAttribute('aria-label')));
  assert.match(text(content()),/Clássico1 \/ 11Padrão · Equipado/);
  find('Fundo anterior').onclick();assert.match(text(content()),/Jardim oriental11 \/ 11Não comprado/);
  find('Próximo fundo').onclick();find('Próximo fundo').onclick();
@@ -981,6 +994,7 @@ test('Decorações building tabs buy, equip, compose fence preview and ignore vi
   assert.match(text(content()),/Casa clássica1 \/ 2Padrão · Equipado/);
   assert.ok(!text(content()).includes('Casa ref'));
   assert.ok(!text(content()).includes('Dia'));
+  assert.equal(find('Próximo item')?.hidden,false);
   find('Próximo item').onclick();
   assert.match(text(content()),/Casa teste2 \/ 2Não comprado/);
   find('Comprar e aplicar · 750.000 ouro').onclick();
@@ -992,8 +1006,11 @@ test('Decorações building tabs buy, equip, compose fence preview and ignore vi
   find('Item anterior').onclick();find('Aplicar padrão').onclick();await new Promise(r=>setTimeout(r,0));
   assert.deepEqual({...sent[1],expectedRevision:undefined},{action:'EQUIP_DECORATION',itemId:'default',category:'MAIN_HOUSE',expectedRevision:undefined});
   find('Casas do cachorro').onclick();assert.match(text(content()),/Casinha clássica/);
-  find('Cercas').onclick();find('Próximo item').onclick();
+  assert.equal(find('Próximo item')?.hidden,false);
+  find('Cercas').onclick();
   assert.ok(descendants(content()).some(node=>String(node.className||'').includes('decoration-fence-preview')));
+  assert.ok(descendants(content()).some(node=>node.tag==='canvas'||String(node.className||'').includes('decoration-fence-canvas')));
+  find('Próximo item').onclick();
   assert.match(text(content()),/Cerca teste/);
   find('Comprar e aplicar · 350.000 ouro').onclick();find('Confirmar compra').onclick();await new Promise(r=>setTimeout(r,0));
   assert.equal(sent[2].action,'BUY_DECORATION');assert.equal(sent[2].category,'FENCE');assert.equal(sent[2].itemId,'test_fence');
