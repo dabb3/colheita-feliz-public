@@ -52,16 +52,48 @@ export const FENCE_DECORATIONS: readonly FenceDecoration[] = [
   },
 ];
 
+/** Test-only visual packs reuse classic art; production never installs them. */
+let testMain: BuildingDecoration[] = [];
+let testDog: BuildingDecoration[] = [];
+let testFence: FenceDecoration[] = [];
+
+export function installVisualTestFixtures(): void {
+  testMain = [{ id: "test_main_house", category: "MAIN_HOUSE", path: "classic/buildings/main-house.png" }];
+  testDog = [{ id: "test_dog_house", category: "DOG_HOUSE", path: "classic/buildings/dog-house.png" }];
+  testFence = [{
+    id: "test_fence",
+    category: "FENCE",
+    post: "classic/fence/mourao.png",
+    rail: "classic/fence/trilho.png",
+  }];
+}
+
+export function clearVisualTestFixtures(): void {
+  testMain = [];
+  testDog = [];
+  testFence = [];
+}
+
+function mainList(): BuildingDecoration[] { return [...MAIN_HOUSE_DECORATIONS, ...testMain]; }
+function dogList(): BuildingDecoration[] { return [...DOG_HOUSE_DECORATIONS, ...testDog]; }
+function fenceList(): FenceDecoration[] { return [...FENCE_DECORATIONS, ...testFence]; }
+
 export function mainHouseDecoration(id?: string | null): BuildingDecoration {
-  return MAIN_HOUSE_DECORATIONS.find((item) => item.id === id) ?? MAIN_HOUSE_DECORATIONS[0];
+  return mainList().find((item) => item.id === id) ?? MAIN_HOUSE_DECORATIONS[0];
 }
 
 export function dogHouseDecoration(id?: string | null): BuildingDecoration {
-  return DOG_HOUSE_DECORATIONS.find((item) => item.id === id) ?? DOG_HOUSE_DECORATIONS[0];
+  return dogList().find((item) => item.id === id) ?? DOG_HOUSE_DECORATIONS[0];
 }
 
 export function fenceDecoration(id?: string | null): FenceDecoration {
-  return FENCE_DECORATIONS.find((item) => item.id === id) ?? FENCE_DECORATIONS[0];
+  return fenceList().find((item) => item.id === id) ?? FENCE_DECORATIONS[0];
+}
+
+export function hasVisualDecoration(category: DecorationCategory, id: string): boolean {
+  if (category === "MAIN_HOUSE") return mainList().some((item) => item.id === id);
+  if (category === "DOG_HOUSE") return dogList().some((item) => item.id === id);
+  return fenceList().some((item) => item.id === id);
 }
 
 export function mainHousePath(id?: string | null): string {
