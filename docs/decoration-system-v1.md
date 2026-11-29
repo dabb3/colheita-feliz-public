@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Tasks 1–4.1 aprovadas; **Task 5 (6 coleções) entregue localmente**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
+> **Estado:** Tasks 1–5 entregues localmente; **Task 6 piloto Floresta (WebP/qualidade) aguarda aprovação**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
