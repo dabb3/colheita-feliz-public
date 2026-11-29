@@ -1,6 +1,6 @@
 # Decoration System V1 — Plano de implementação
 
-> **Estado:** Tasks 1–4 aprovadas visualmente; **Task 4.1 (validação final) em entrega local**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
+> **Estado:** Tasks 1–4.1 aprovadas; **Task 5 (6 coleções) entregue localmente**. Preços locais propostos — confirmação definitiva do proprietário ainda pendente.
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task after approval. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -361,9 +361,15 @@ Nenhum commit desta lista (exceto o plano) antes da aprovação.
 
 **Cancelada / não aplicar nesta V1.** Decisão WEB ONLY: sem `Scenery`/`Pen`/`GameAssets`/`FarmRenderer`.
 
-### Task 5: Assets oficiais + preços — ABSORVIDA PELA TASK 4
+### Task 5: Importar e testar 6 coleções (WEB ONLY) — ENTREGUE
 
-Coleção 01 (Mundo dos Doces) integrada na Task 4 com preços locais propostos. Preços definitivos e próxima coleção aguardam revisão do proprietário.
+Slugs: `floresta_encantada`, `jardim_oriental`, `mundo_dos_doces`, `planeta_alienigena`, `terra_vulcanica`, `tropical`.
+
+- Assets do ZIP do designer em `web/public/assets/classic/decorations/<slug>/` (sem resize).
+- Mundo dos Doces substituído pela versão 1536×1024 do ZIP (mesmos IDs).
+- Catálogos: `Decorations.java` + `decoration-catalog.ts`.
+- Evidências: `web/test-results/decoration-task5/` e ZIP `web/test-results/decoration-task5-captures.zip`.
+- Detalhes: `docs/decoration-task5-collections.md` (force-add).
 
 ---
 
@@ -651,4 +657,38 @@ ZIP evidências: `C:\Users\lcsc2\Downloads\decoration-task4.1-evidencias.zip` (t
 
 - Preços definitivos do proprietário.
 - Safari iOS Simulator em macOS.
-- Aguardar revisão antes de outra coleção ou publicação.
+- Revisão artística (ver Task 5).
+
+---
+
+## 15. Task 5 — Seis coleções
+
+### Commits locais
+
+1. `f26b74c` — Importa assets das 6 coleções.
+2. `6205a2f` — Atualiza catálogos server/web.
+3. `c1c69cc` — Expande testes e script de shots.
+4. *(este commit)* — Documenta Task 5 + achados artísticos.
+
+### Testes
+
+| Comando | Resultado |
+|---|---|
+| `:server:test` | ok |
+| `:core:test` | ok |
+| `:server:integrationTest` Decorations* | ok (`TEST_DATABASE_URL` :55439) |
+| `npm test` | 453 pass |
+| `tsc` / `build:local` | ok |
+| `layout.spec` Chromium+WebKit desktop | 7 pass / 7 skip |
+| `farm.spec` Chromium+WebKit | 12 pass |
+| Fluxo HTTP real Mundo dos Doces | ok |
+| Compra multi-coleção / duplicata / insuficiente | ok |
+| Safari iOS Simulator | não executado (Windows) |
+
+### Arte (sem correção nesta task)
+
+- **jardim_oriental / dog-house:** entrada parece frente/direita; clássico favorece abertura à esquerda. Evidência: `decoration-task5/jardim_oriental/desktop/full-day.png`.
+
+### ZIP
+
+`web/test-results/decoration-task5-captures.zip` (22 PNGs; gitignored).
