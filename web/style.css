@@ -807,7 +807,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[r
 .achievement-state.equipped{color:#426b36;font-weight:700}
 .achievement-equip{grid-column:3;grid-row:1;padding:.3rem .7rem;font-size:13px}
 @media(max-width:600px){.achievement-card{grid-template-columns:minmax(0,1fr) auto}.achievement-card progress{grid-column:1/-1}.achievement-state,.achievement-equip{grid-column:2}}
-body:has(#modal[open]) #game .camera-controls{visibility:hidden;pointer-events:none}
+body:has(#modal.decorations-dialog[open]) #game .camera-controls{visibility:hidden;pointer-events:none}
 #modal .tabs.decoration-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:0 0 5px;border-bottom:1px solid #b8bdad;overflow:visible}
 #modal .tabs.decoration-tabs>.shop-tab{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:0;width:100%;margin:0 0 -1px;padding:8px 10px;border:1px solid #b8bdad;border-radius:6px 6px 0 0;background:linear-gradient(#f9fcff,#d9e0e5);color:#3e331a;box-shadow:none;transform:none;font-size:13px;white-space:nowrap}
 #modal .tabs.decoration-tabs>.shop-tab[aria-selected=true]{z-index:1;border-bottom-color:#fffdf1;background:#fffdf1;box-shadow:inset 0 3px #e6b843}

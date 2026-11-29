@@ -971,6 +971,12 @@ test('Decorações shows one pack at a time, confirms the purchase and applies o
  const short=find('Ouro insuficiente');assert.ok(short);assert.equal(short.disabled,true);
 });
 
+test('camera-controls hide only while the Decorações dialog is open',()=>{
+ const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ assert.match(css,/body:has\(#modal\.decorations-dialog\[open\]\)\s*#game\s*\.camera-controls/);
+ assert.equal(css.includes('body:has(#modal[open]) #game .camera-controls'),false);
+});
+
 test('Decorações building tabs buy, equip, compose fence preview and ignore visits',async()=>{
  decorations.installVisualTestFixtures();
  try{
