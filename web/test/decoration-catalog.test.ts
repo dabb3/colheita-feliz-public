@@ -6,7 +6,7 @@ import {
   DOG_HOUSE_DECORATIONS,
   FENCE_DECORATIONS,
   MAIN_HOUSE_DECORATIONS,
-  MUNDO_DOS_DOCES,
+  PAID_DECORATION_COLLECTIONS,
   clearVisualTestFixtures,
   dogHousePath,
   fencePaths,
@@ -22,35 +22,43 @@ function assetExists(path: string) {
   return existsSync(new URL(path, PUBLIC)) || existsSync(new URL(path, BUILT));
 }
 
-test('visual catalog exposes classic and Mundo dos Doces with real files',()=>{
- assert.equal(MAIN_HOUSE_DECORATIONS.length,2);
- assert.equal(DOG_HOUSE_DECORATIONS.length,2);
- assert.equal(FENCE_DECORATIONS.length,2);
+test('visual catalog exposes classic and all six paid collections with real files',()=>{
+ assert.deepEqual([...PAID_DECORATION_COLLECTIONS],[
+  'floresta_encantada',
+  'jardim_oriental',
+  'mundo_dos_doces',
+  'planeta_alienigena',
+  'terra_vulcanica',
+  'tropical',
+ ]);
+ assert.equal(MAIN_HOUSE_DECORATIONS.length,1+PAID_DECORATION_COLLECTIONS.length);
+ assert.equal(DOG_HOUSE_DECORATIONS.length,1+PAID_DECORATION_COLLECTIONS.length);
+ assert.equal(FENCE_DECORATIONS.length,1+PAID_DECORATION_COLLECTIONS.length);
  assert.equal(MAIN_HOUSE_DECORATIONS[0].id,DEFAULT_DECORATION);
- assert.equal(MAIN_HOUSE_DECORATIONS[1].id,MUNDO_DOS_DOCES);
  assert.equal(mainHousePath('default'),'classic/buildings/main-house.png');
  assert.equal(dogHousePath('default'),'classic/buildings/dog-house.png');
  assert.deepEqual(fencePaths('default'),{post:'classic/fence/mourao.png',rail:'classic/fence/trilho.png'});
- assert.equal(mainHousePath(MUNDO_DOS_DOCES),'classic/decorations/mundo_dos_doces/main-house.png');
- assert.equal(dogHousePath(MUNDO_DOS_DOCES),'classic/decorations/mundo_dos_doces/dog-house.png');
- assert.deepEqual(fencePaths(MUNDO_DOS_DOCES),{
-  post:'classic/decorations/mundo_dos_doces/fence-post.png',
-  rail:'classic/decorations/mundo_dos_doces/fence-rail.png',
- });
+ for (const id of PAID_DECORATION_COLLECTIONS) {
+  assert.equal(mainHousePath(id),`classic/decorations/${id}/main-house.png`);
+  assert.equal(dogHousePath(id),`classic/decorations/${id}/dog-house.png`);
+  assert.deepEqual(fencePaths(id),{
+   post:`classic/decorations/${id}/fence-post.png`,
+   rail:`classic/decorations/${id}/fence-rail.png`,
+  });
+  assert.ok(hasVisualDecoration('MAIN_HOUSE', id));
+  assert.ok(hasVisualDecoration('DOG_HOUSE', id));
+  assert.ok(hasVisualDecoration('FENCE', id));
+  for (const path of [mainHousePath(id), dogHousePath(id), fencePaths(id).post, fencePaths(id).rail]) {
+   assert.ok(assetExists(path), path);
+  }
+ }
  for (const path of [
   mainHousePath('default'),
   dogHousePath('default'),
   fencePaths('default').post,
   fencePaths('default').rail,
-  mainHousePath(MUNDO_DOS_DOCES),
-  dogHousePath(MUNDO_DOS_DOCES),
-  fencePaths(MUNDO_DOS_DOCES).post,
-  fencePaths(MUNDO_DOS_DOCES).rail,
  ]) assert.ok(assetExists(path),path);
  assert.ok(!MAIN_HOUSE_DECORATIONS.some(item=>item.id.includes('ref')||item.id.startsWith('test_')));
- assert.ok(hasVisualDecoration('MAIN_HOUSE', MUNDO_DOS_DOCES));
- assert.ok(hasVisualDecoration('DOG_HOUSE', MUNDO_DOS_DOCES));
- assert.ok(hasVisualDecoration('FENCE', MUNDO_DOS_DOCES));
 });
 
 test('unknown or missing decoration ids fall back to classic paths without inventing files',()=>{
@@ -69,8 +77,8 @@ test('visual test fixtures stay opt-in and never alter the production whitelist'
   assert.equal(hasVisualDecoration('MAIN_HOUSE','test_main_house'),true);
   assert.equal(hasVisualDecoration('DOG_HOUSE','test_dog_house'),true);
   assert.equal(hasVisualDecoration('FENCE','test_fence'),true);
-  assert.equal(MAIN_HOUSE_DECORATIONS.length,2);
-  assert.ok(hasVisualDecoration('MAIN_HOUSE', MUNDO_DOS_DOCES));
+  assert.equal(MAIN_HOUSE_DECORATIONS.length,1+PAID_DECORATION_COLLECTIONS.length);
+  assert.ok(hasVisualDecoration('MAIN_HOUSE', 'mundo_dos_doces'));
  }finally{clearVisualTestFixtures();}
  assert.equal(hasVisualDecoration('MAIN_HOUSE','test_main_house'),false);
 });

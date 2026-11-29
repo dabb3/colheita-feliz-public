@@ -19,7 +19,8 @@
     "test:halos": "playwright test --config=playwright.halos.config.ts --project=chromium-desktop --project=webkit-desktop --project=webkit-iphone",
     "shots:decorations": "npm run build:local && node scripts/decoration-menu-shots.mjs",
     "shots:decorations-farm": "npm run build:local && node scripts/decoration-farm-shots.mjs",
-    "shots:decorations-task41": "npm run build:local && node scripts/decoration-task41-shots.mjs"
+    "shots:decorations-task41": "npm run build:local && node scripts/decoration-task41-shots.mjs",
+    "shots:decorations-task5": "npm run build:local && node scripts/decoration-task5-shots.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0"

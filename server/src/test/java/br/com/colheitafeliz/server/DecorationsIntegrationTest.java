@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,7 +47,17 @@ class DecorationsIntegrationTest {
         assertEquals("default", farm.get("activeFenceId").getAsString());
         assertEquals(java.util.List.of("default"), ids(farm.getAsJsonArray("ownedMainHouseIds")));
         assertNotNull(farm.getAsJsonArray("decorationCatalog"));
-        assertTrue(farm.getAsJsonArray("decorationCatalog").size() >= 6);
+        assertTrue(farm.getAsJsonArray("decorationCatalog").size() >= 21);
+        var catalogJson = farm.getAsJsonArray("decorationCatalog").toString();
+        for (String id : List.of(
+                Decorations.FLORESTA_ENCANTADA,
+                Decorations.JARDIM_ORIENTAL,
+                Decorations.MUNDO_DOS_DOCES,
+                Decorations.PLANETA_ALIENIGENA,
+                Decorations.TERRA_VULCANICA,
+                Decorations.TROPICAL)) {
+            assertTrue(catalogJson.contains(id), id);
+        }
 
         connectFriends();
         var visit = service.visit(bob, alice);
