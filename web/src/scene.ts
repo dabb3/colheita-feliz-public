@@ -12,6 +12,7 @@ import {
   animalWalkingFrame,
   widthForMatchingHeight,
   animalLayout,
+  peacockGeometry,
   animalShadowRect,
   spriteDrawRect,
   measureSpriteFootprint,
@@ -55,6 +56,7 @@ export class Scene {
   private sprites = new Map<string, Sprite | null>();
   private failedSprites = new Set<string>();
   private lastBackground?: Sprite;
+  private lastPeacock?: {sprite: Sprite; width: number};
   private farm?: Farm;
   private tileEffects: {
     column: number;
@@ -259,7 +261,7 @@ export class Scene {
       const [x, y, width] = animalLayout[id] ?? [0, 0, 0];
       const motion = animalMotion(id, seconds, sleep);
       const bottom = 900 - y + motion.dy;
-      return Math.abs(point.x - x - motion.dx) < width / 2 && point.y < bottom && point.y > bottom - width;
+      return Math.abs(point.x - x - motion.dx) < (id === "pavao" ? 24 : width / 2) && point.y < bottom && point.y > bottom - (id === "pavao" && sleep ? 52 : width);
     })?.id;
   }
   close() {
@@ -530,6 +532,29 @@ export class Scene {
             beeBottom = bottom - (width * hive.h) / hive.w + 8 - offset.y;
           this.drawSprite(bees, beeX, beeBottom, 16);
         }
+      return;
+    }
+    if (animal.id === "pavao") {
+      // Warm every pose; retain the last decoded pose through a delayed load.
+      const closed = this.sprite(animalPath("pavao", animal.stage, false, false, false), true),
+        open = this.sprite(animalPath("pavao", animal.stage, false, false, true), true),
+        sleeping = this.sprite(animalPath("pavao", animal.stage, true, false, false), true);
+      const selected = sleep ? sleeping : motion.open ? open : closed;
+      const sprite = selected ?? closed ?? open ?? sleeping;
+      if (sprite) {
+        const geometry = peacockGeometry(sprite === open, sprite === sleeping);
+        const normalized = {...sprite,
+          footCenterX: (geometry.footX - sprite.x) / sprite.w,
+          footBottom: (sprite.y + sprite.h - geometry.footY) / sprite.h,
+          footWidth: 24 / (sprite.w * geometry.scale),
+        };
+        this.lastPeacock = {sprite: normalized, width: sprite.w * geometry.scale};
+      }
+      if (this.lastPeacock) {
+        const {sprite, width} = this.lastPeacock;
+        this.shadow(sprite, x, bottom, width);
+        this.drawSprite(sprite, x, bottom, width, false, glow);
+      }
       return;
     }
     const path = animalPath(

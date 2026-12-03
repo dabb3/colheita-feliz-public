@@ -20,7 +20,7 @@ function installProbe() {
     return clear(...args);
   };
   context.drawImage = (image, ...args) => {
-    probe.draws.push({path: image.src ?? 'canvas', color: context.shadowColor.replaceAll(' ', ''), blur: context.shadowBlur});
+    probe.draws.push({path: image.src ?? 'canvas', args, color: context.shadowColor.replaceAll(' ', ''), blur: context.shadowBlur});
     const result = draw(image, ...args); probe.end = realNow(); return result;
   };
   return true;
@@ -86,6 +86,30 @@ export async function verifyAnimalHalos(driver, url) {
     assert.equal((await driver.execute(snapshotScript)).reduced, true);
     assert.equal(await blurAt(400), await blurAt(1200), 'Reduced motion keeps the halo still');
     await driver.screenshot(`${status}-reduced-motion`);
+  }
+  // This same geometry check runs in Playwright and the real Safari iOS Simulator.
+  for (const [time, hour, pose, footX, footY, headY] of [
+    [0, 13, 'closed', 125, 927, 219],
+    [4000, 13, 'open', 490, 941, 239],
+    [8000, 13, 'closed', 125, 927, 219],
+    [12000, 13, 'open', 490, 941, 239],
+    [12000, 22, 'night', 660, 1154, null],
+  ]) {
+    await driver.execute('Object.assign(window.__animalHalos,{time:arguments[0],hour:arguments[1],costs:[],start:0});', [time, hour]);
+    const suffix = pose === 'open' ? 'pavao-aberto.png' : pose === 'night' ? 'pavao-dormindo.png' : 'pavao.png';
+    const draw = await waitFor(async () => {
+      const sample = await driver.execute(snapshotScript);
+      assert.deepEqual(sample.errors, []);
+      return sample.draws.find(draw => draw.path.endsWith(`/pavao/${suffix}`));
+    }, `peacock ${pose} at ${time}`);
+    const [sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height] = draw.args;
+    const projectedX = x + (footX - sourceX) * width / sourceWidth;
+    const projectedY = y + (footY - sourceY) * height / sourceHeight;
+    assert.ok(Math.abs(projectedX - 1020) < 1e-6, 'Peacock feet keep the same horizontal anchor');
+    assert.ok(Math.abs(projectedY - 280) < 1e-6, 'Peacock feet keep the same vertical anchor');
+    if (headY !== null) assert.ok(Math.abs(y + (headY - sourceY) * height / sourceHeight - 200) < 1e-6, 'Peacock blue head keeps the same height');
+    evidence.push({animal: 'pavao', pose, time, feet: {x: projectedX, y: projectedY}, width, height});
+    if (time < 8000 || pose === 'night') await driver.screenshot(`peacock-${pose}`);
   }
   return evidence;
 }

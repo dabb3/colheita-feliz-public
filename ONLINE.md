@@ -337,6 +337,23 @@ verde, tanto para coleta de produção quanto para venda adulta. Outros estados
 ficam sem halo. O popup continua mostrando "Com fome" e Alimentar.
 Para revisar, `npm run review --prefix web` mostra animais prontos e aceita `?hungry=1` para fome.
 
+O pavão usa PNGs exclusivos do Web em `web/public/assets/classic/animals/pavao/`:
+fechado 248 × 927 e aberto 984 × 941, RGBA com transparência real, sem redesenho.
+O build aplica esse overlay após os assets compartilhados; o Desktop mantém seus arquivos.
+A referência anatômica entre cabeça azul e pés mede 708/702 pixels, respectivamente,
+projetados em 80 unidades. As âncoras (125, 927)/(490, 941) ficam em (1020, 280).
+A cauda não define a escala. O sono mantém a arte compartilhada, normalizada por
+765 pixels anatômicos para 52 unidades, com âncora (660, 1154). A sombra usa largura
+corporal fixa 24. O alvo de interação mede 48 × 80, ou 48 × 52 no sono.
+As três poses usam o cache existente; uma pose disponível permanece durante o carregamento.
+O recorte alpha ocorre no carregamento, sem leitura de pixels por frame; a alternância
+continua a cada quatro segundos. Verifique geometria, transparência, cache, noite e
+mouse/toque com `npx.cmd --prefix web playwright test --config=web/playwright.peacock.config.ts`.
+As capturas ocultam cabeçalho e ferramentas, preservando câmera e zoom para mostrar o animal inteiro.
+O CI executa essa suíte em seis perfis Chromium/WebKit. O cenário compartilhado
+de halos também verifica as âncoras e a escala do pavão em 0/4/8/12 segundos e no sono,
+tanto no Playwright quanto no job Safari iOS Simulator, sem novos baselines.
+
 `npm run test:halos --prefix web` usa o cenário isolado, sem API ou saves, em
 Chromium, WebKit desktop e WebKit iPhone. Exercita os dois halos em animais
 parados, andando e dormindo, incluindo a colmeia pronta (`?ready=1`) e todos os

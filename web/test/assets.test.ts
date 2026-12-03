@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {animalPath,animalLayout,animalProductPath} from '../src/presentation.ts';
 test('all animal poses map to files shipped with the desktop',()=>{
  for(const id of Object.keys(animalLayout)){
@@ -10,6 +10,16 @@ test('all animal poses map to files shipped with the desktop',()=>{
    assert.ok(existsSync(new URL('../../assets/'+path,import.meta.url)),path);
   }
  }
+});
+
+test('web peacock overrides are RGBA PNGs with approved dimensions; sleeping stays shared',()=>{
+ for(const [name,width,height] of [['pavao.png',248,927],['pavao-aberto.png',984,941]] as const){
+  const bytes=readFileSync(new URL('../public/assets/classic/animals/pavao/'+name,import.meta.url));
+  assert.equal(bytes.subarray(1,4).toString(),'PNG');
+  assert.equal(bytes.readUInt32BE(16),width);assert.equal(bytes.readUInt32BE(20),height);
+  assert.equal(bytes[25],6,'PNG truecolor with alpha');
+ }
+ assert.equal(existsSync(new URL('../public/assets/classic/animals/pavao/pavao-dormindo.png',import.meta.url)),false);
 });
 test('generic feed marker uses an asset shipped with the desktop',()=>{
  assert.ok(existsSync(new URL('../../assets/classic/icons/racao-generica.png',import.meta.url)));

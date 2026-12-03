@@ -265,6 +265,13 @@ export function tileArtRect(
     height: 1024 * scaleY,
   };
 }
+/** Source-space landmarks: crown of the blue head to soles, excluding tail and crest. */
+export function peacockGeometry(open: boolean, sleep: boolean) {
+  if (sleep) return {scale: 52 / 765, footX: 660, footY: 1154};
+  return open
+    ? {scale: 80 / 702, footX: 490, footY: 941}
+    : {scale: 80 / 708, footX: 125, footY: 927};
+}
 export function animalShadowRect(
   x: number,
   bottom: number,
