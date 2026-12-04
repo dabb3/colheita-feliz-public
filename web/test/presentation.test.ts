@@ -1,5 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {peacockGeometry} from '../src/presentation.ts';
+
+test('peacock uses anatomical height and foot anchors, never tail width',()=>{
+ const closed=peacockGeometry(false,false),open=peacockGeometry(true,false);
+ assert.equal(closed.scale*708,80);
+ assert.equal(open.scale*702,80);
+ assert.ok(984*open.scale>3*248*closed.scale);
+ assert.equal(closed.footX,125);assert.equal(open.footX,490);
+ assert.equal(closed.footY,927);assert.equal(open.footY,941);
+ for(const seconds of [0,4,8,12]) {
+  const motion=animalMotion('pavao',seconds);
+  assert.equal(motion.open,seconds%8===4);
+  assert.equal(motion.dx,0);assert.equal(motion.dy,0);assert.equal(motion.walking,false);
+ }
+ assert.equal(animalMotion('pavao',4,true).open,false);
+ assert.equal(peacockGeometry(true,true).scale,peacockGeometry(false,true).scale);
+});
 import {ownedSeeds,seedSelection,pestSpriteMotion,hungerGlow,periodAt,tileCenter,pickTile,animalPath,animalWalkingFrame,animalSoundPath,tileArtRect,animalShadowRect,spriteDrawRect,measureSpriteFootprint,widthForMatchingHeight,animalMotion,beeOffset,animalFlip,animalStatusText,animalActionLabel,animalLayer,animalInsidePen,animationFrame,cropHeight,toolShortcutOrder,gameShortcut,shortcutPanelState,tileEffect,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropTooltipModel,untilUtcMidnight,cropGroups,soundForAction,animalProductPath,showAnimalProduct,actionRewardModel,animalClickCommand,friendFeedOptions} from '../src/presentation.ts';
 
 test('the updated idle dog matches the walking sprite height after alpha trim',()=>{

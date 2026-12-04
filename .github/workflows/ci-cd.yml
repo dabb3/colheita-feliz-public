@@ -68,6 +68,7 @@ jobs:
           npx playwright install --with-deps chromium webkit
           npm run test:browser
           npm run test:halos
+          npx playwright test --config=playwright.peacock.config.ts
 
       - name: Save Linux visual references for review
         if: always()

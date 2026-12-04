@@ -337,6 +337,36 @@ verde, tanto para coleta de produção quanto para venda adulta. Outros estados
 ficam sem halo. O popup continua mostrando "Com fome" e Alimentar.
 Para revisar, `npm run review --prefix web` mostra animais prontos e aceita `?hungry=1` para fome.
 
+O pavão usa PNGs exclusivos do Web em `web/public/assets/classic/animals/pavao/`:
+fechado 248 × 927 e aberto 984 × 941, RGBA com transparência real, sem redesenho.
+O build aplica esse overlay após os assets compartilhados; o Desktop mantém seus arquivos.
+A referência anatômica entre cabeça azul e pés mede 708/702 pixels, respectivamente,
+projetados em 80 unidades. As âncoras (125, 927)/(490, 941) ficam em (1020, 280).
+A cauda não define a escala. O sono mantém a arte compartilhada, normalizada por
+765 pixels anatômicos para 52 unidades, com âncora (660, 1154). Durante o dia, a sombra
+continua com largura efetiva de 15,6 unidades (referência corporal 24 multiplicada por 0,65).
+No sono, a referência é 95% da largura desenhada: a sombra efetiva cobre 61,75% dessa largura,
+centrada sob o corpo na âncora dos pés, próxima da proporção anterior de 49/80.
+A interação usa o mesmo retângulo recortado e normalizado da pose efetivamente desenhada,
+incluindo a cauda aberta e os limites assimétricos do sono. O alvo mínimo é 48 unidades;
+no toque, expande até pelo menos 44 CSS px em cada eixo conforme a escala do canvas.
+Essa expansão só vale quando nenhum alvo de outro animal foi atingido; terrenos mantêm prioridade.
+As três poses usam o cache existente. Uma pose solicitada indisponível preserva a última
+pose exibida, com a mesma sombra e interação. Outra pose disponível só inicia o fallback
+quando ainda não existe pose anterior, tanto em atraso quanto em falha de carregamento.
+O recorte alpha ocorre no carregamento, sem leitura de pixels por frame; a alternância
+continua a cada quatro segundos. Verifique geometria, transparência, cache, noite e
+mouse/toque com `npx.cmd --prefix web playwright test --config=web/playwright.peacock.config.ts`.
+As capturas ocultam cabeçalho e ferramentas, preservando câmera e zoom para mostrar o animal inteiro.
+Capturas adicionais mostram os limites do sprite e da interação nas três poses. Os testes
+determinísticos cobrem atrasos/falhas entre as poses, cauda nas duas extremidades, laterais do sono,
+alvos vizinhos, terrenos e toque mínimo. O E2E conta leituras de alpha por origem do canvas
+temporário e sincroniza por frames; o carregamento tardio da vaca dormindo não altera a contagem do pavão.
+Esse carregamento é retido somente após a inicialização, sem bloquear outro asset durante o bootstrap.
+O CI executa essa suíte em seis perfis Chromium/WebKit. O cenário compartilhado
+de halos também verifica as âncoras e a escala do pavão em 0/4/8/12 segundos e no sono,
+tanto no Playwright quanto no job Safari iOS Simulator, sem novos baselines.
+
 `npm run test:halos --prefix web` usa o cenário isolado, sem API ou saves, em
 Chromium, WebKit desktop e WebKit iPhone. Exercita os dois halos em animais
 parados, andando e dormindo, incluindo a colmeia pronta (`?ready=1`) e todos os
