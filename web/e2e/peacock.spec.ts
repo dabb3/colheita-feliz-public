@@ -25,9 +25,10 @@ test.beforeEach(async ({page})=>{
 test('body scale, feet, night, real alpha, cached loading and pointer inspection',async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve);
- let releaseHive!:()=>void;const hiveGate=new Promise<void>(resolve=>releaseHive=resolve);
+ let releaseCow!:()=>void;const cowGate=new Promise<void>(resolve=>releaseCow=resolve);
  await page.route('**/pavao-aberto.png',async route=>{await gate;await route.continue();});
- await page.route('**/colmeia-abelha-atlas.png',async route=>{await hiveGate;await route.continue();});
+ await page.route('**/vaca-dormindo.png',async route=>{await cowGate;await route.continue();});
+ const closedResponse=page.waitForResponse('**/pavao.png');
  await page.goto('http://127.0.0.1:5174/',{waitUntil:'domcontentloaded'});
  const pose=()=>page.evaluate(()=>(window as any).__peacock.draws.find((d:any)=>/pavao\/pavao(?:-aberto|-dormindo)?\.png$/.test(d.path)));
  const capture=async(name:string)=>{
@@ -47,6 +48,7 @@ test('body scale, feet, night, real alpha, cached loading and pointer inspection
   await page.screenshot({path:info.outputPath(name+'-hitarea.png'),style});
   await page.locator('[data-peacock-area]').evaluateAll(nodes=>nodes.forEach(node=>node.remove()));
  };
+ await (await closedResponse).finished();
  await expect.poll(async()=> (await pose())?.path).toMatch(/pavao.png$/);
  const closed=await pose();
  await page.evaluate(()=>(window as any).__peacock.time=4000);
@@ -57,11 +59,6 @@ test('body scale, feet, night, real alpha, cached loading and pointer inspection
  const peacockReads=()=>page.evaluate(()=>Object.fromEntries(Object.entries((window as any).__peacock.reads).filter(([path])=>path.includes('/animals/pavao/'))));
  await expect.poll(async()=>Object.keys(await peacockReads()).length).toBe(3);
  const reads=await peacockReads();expect(Object.values(reads)).toEqual([1,1,1]);
- const frame=await page.evaluate(()=>(window as any).__peacock.frames);
- releaseHive();
- await expect.poll(()=>page.evaluate(()=>Object.entries((window as any).__peacock.reads).filter(([path])=>path.includes('colmeia-abelha-atlas.png')).reduce((sum,[,reads])=>sum+Number(reads),0))).toBe(2);
- await expect.poll(()=>page.evaluate(()=>(window as any).__peacock.frames)).toBeGreaterThanOrEqual(frame+8);
- expect(await peacockReads()).toEqual(reads,'late hive trimming does not count as a peacock pixel read');
  await capture('open');
  // Project measured source landmarks through the actual Canvas draw rectangle.
  const project=(draw:any,x:number,y:number)=>({
@@ -78,17 +75,6 @@ test('body scale, feet, night, real alpha, cached loading and pointer inspection
   await page.evaluate(time=>(window as any).__peacock.time=time,time);
   await expect.poll(async()=> (await pose())?.path).toMatch(time%8000===0?/pavao.png$/:/pavao-aberto.png$/);
   if(time===0)await capture('closed');
- }
- for(const name of ['pavao.png','pavao-aberto.png']){
-  const alpha=await page.evaluate(async name=>{
-   const image=new Image();image.src='/assets/classic/animals/pavao/'+name;await image.decode();
-   const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
-   const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0);
-   const pixels=ctx.getImageData(0,0,image.width,image.height).data;
-   let transparent=0,opaque=0;for(let i=3;i<pixels.length;i+=4){if(pixels[i]===0)transparent++;if(pixels[i]>=250)opaque++;}
-   return {transparent,opaque};
-  },name);
-  expect(alpha.transparent).toBeGreaterThan(1000);expect(alpha.opaque).toBeGreaterThan(1000);
  }
  const inspect=async(x:number,y:number)=>{
  const point=await page.locator('#farm').evaluate((canvas,{x,y})=>{
@@ -108,9 +94,25 @@ test('body scale, feet, night, real alpha, cached loading and pointer inspection
  await page.evaluate(()=>(window as any).__peacock.hour=22);
  await expect.poll(async()=> (await pose())?.path).toMatch(/pavao-dormindo.png$/);
  const night=await pose();expect(project(night,660,1154)).toEqual({x:1020,y:280});
+ const frame=await page.evaluate(()=>(window as any).__peacock.frames);
+ releaseCow();
+ await expect.poll(()=>page.evaluate(()=>Object.entries((window as any).__peacock.reads).filter(([path])=>path.endsWith('/vaca-dormindo.png')).reduce((sum,[,reads])=>sum+Number(reads),0))).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>(window as any).__peacock.frames)).toBeGreaterThanOrEqual(frame+8);
+ expect(await peacockReads()).toEqual(reads,'late cow trimming does not count as a peacock pixel read');
  expect(night.shadow.slice(0,2)).toEqual([1020,280]);
  expect(night.shadow[2]*2/night.args[6]).toBeCloseTo(.95*.65,8);
  for(const [x,y] of [[1020,260],[1055,272],[996,270]])await inspect(x,y);
  await capture('night');
+ for(const name of ['pavao.png','pavao-aberto.png']){
+  const alpha=await page.evaluate(async name=>{
+   const image=new Image();image.src='/assets/classic/animals/pavao/'+name;await image.decode();
+   const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+   const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0);
+   const pixels=ctx.getImageData(0,0,image.width,image.height).data;
+   let transparent=0,opaque=0;for(let i=3;i<pixels.length;i+=4){if(pixels[i]===0)transparent++;if(pixels[i]>=250)opaque++;}
+   return {transparent,opaque};
+  },name);
+  expect(alpha.transparent).toBeGreaterThan(1000);expect(alpha.opaque).toBeGreaterThan(1000);
+ }
  expect(errors).toEqual([]);
 });

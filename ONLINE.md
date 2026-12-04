@@ -361,7 +361,8 @@ As capturas ocultam cabeçalho e ferramentas, preservando câmera e zoom para mo
 Capturas adicionais mostram os limites do sprite e da interação nas três poses. Os testes
 determinísticos cobrem atrasos/falhas entre as poses, cauda nas duas extremidades, laterais do sono,
 alvos vizinhos, terrenos e toque mínimo. O E2E conta leituras de alpha por origem do canvas
-temporário e sincroniza por frames; o carregamento tardio da colmeia não altera a contagem do pavão.
+temporário e sincroniza por frames; o carregamento tardio da vaca dormindo não altera a contagem do pavão.
+Esse carregamento é retido somente após a inicialização, sem bloquear outro asset durante o bootstrap.
 O CI executa essa suíte em seis perfis Chromium/WebKit. O cenário compartilhado
 de halos também verifica as âncoras e a escala do pavão em 0/4/8/12 segundos e no sono,
 tanto no Playwright quanto no job Safari iOS Simulator, sem novos baselines.
