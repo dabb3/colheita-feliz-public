@@ -343,13 +343,25 @@ O build aplica esse overlay após os assets compartilhados; o Desktop mantém se
 A referência anatômica entre cabeça azul e pés mede 708/702 pixels, respectivamente,
 projetados em 80 unidades. As âncoras (125, 927)/(490, 941) ficam em (1020, 280).
 A cauda não define a escala. O sono mantém a arte compartilhada, normalizada por
-765 pixels anatômicos para 52 unidades, com âncora (660, 1154). A sombra usa largura
-corporal fixa 24. O alvo de interação mede 48 × 80, ou 48 × 52 no sono.
-As três poses usam o cache existente; uma pose disponível permanece durante o carregamento.
+765 pixels anatômicos para 52 unidades, com âncora (660, 1154). Durante o dia, a sombra
+continua com largura efetiva de 15,6 unidades (referência corporal 24 multiplicada por 0,65).
+No sono, a referência é 95% da largura desenhada: a sombra efetiva cobre 61,75% dessa largura,
+centrada sob o corpo na âncora dos pés, próxima da proporção anterior de 49/80.
+A interação usa o mesmo retângulo recortado e normalizado da pose efetivamente desenhada,
+incluindo a cauda aberta e os limites assimétricos do sono. O alvo mínimo é 48 unidades;
+no toque, expande até pelo menos 44 CSS px em cada eixo conforme a escala do canvas.
+Essa expansão só vale quando nenhum alvo de outro animal foi atingido; terrenos mantêm prioridade.
+As três poses usam o cache existente. Uma pose solicitada indisponível preserva a última
+pose exibida, com a mesma sombra e interação. Outra pose disponível só inicia o fallback
+quando ainda não existe pose anterior, tanto em atraso quanto em falha de carregamento.
 O recorte alpha ocorre no carregamento, sem leitura de pixels por frame; a alternância
 continua a cada quatro segundos. Verifique geometria, transparência, cache, noite e
 mouse/toque com `npx.cmd --prefix web playwright test --config=web/playwright.peacock.config.ts`.
 As capturas ocultam cabeçalho e ferramentas, preservando câmera e zoom para mostrar o animal inteiro.
+Capturas adicionais mostram os limites do sprite e da interação nas três poses. Os testes
+determinísticos cobrem atrasos/falhas entre as poses, cauda nas duas extremidades, laterais do sono,
+alvos vizinhos, terrenos e toque mínimo. O E2E conta leituras de alpha por origem do canvas
+temporário e sincroniza por frames; o carregamento tardio da colmeia não altera a contagem do pavão.
 O CI executa essa suíte em seis perfis Chromium/WebKit. O cenário compartilhado
 de halos também verifica as âncoras e a escala do pavão em 0/4/8/12 segundos e no sono,
 tanto no Playwright quanto no job Safari iOS Simulator, sem novos baselines.

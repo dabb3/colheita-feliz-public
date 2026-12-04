@@ -56,7 +56,7 @@ export class Scene {
   private sprites = new Map<string, Sprite | null>();
   private failedSprites = new Set<string>();
   private lastBackground?: Sprite;
-  private lastPeacock?: {sprite: Sprite; width: number};
+  private lastPeacock?: {sprite: Sprite; width: number; bounds: ReturnType<typeof spriteDrawRect>};
   private farm?: Farm;
   private tileEffects: {
     column: number;
@@ -224,7 +224,7 @@ export class Scene {
           return;
         }
         this.onEmptyTap();
-        const animal = this.animalAt(p);
+        const animal = this.animalAt(p, pointerType);
         if (animal) {
           onAnimal(animal, pointerType);
         }
@@ -254,15 +254,26 @@ export class Scene {
     this.animalHoverTimer = undefined;
     this.hoveredAnimal = undefined;
   }
-  private animalAt(point: { x: number; y: number }) {
+  private animalAt(point: { x: number; y: number }, pointerType = "mouse") {
     const seconds = performance.now() / 1000;
     const sleep = periodAt(new Date()) === "night";
-    return this.farm?.animals.find(({ id }) => {
+    const contains = (rect: ReturnType<typeof spriteDrawRect>) =>
+      point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
+    const hit = this.farm?.animals.find(({ id }) => {
+      if (id === "pavao") return this.lastPeacock && contains(this.lastPeacock.bounds);
       const [x, y, width] = animalLayout[id] ?? [0, 0, 0];
       const motion = animalMotion(id, seconds, sleep);
       const bottom = 900 - y + motion.dy;
-      return Math.abs(point.x - x - motion.dx) < (id === "pavao" ? 24 : width / 2) && point.y < bottom && point.y > bottom - (id === "pavao" && sleep ? 52 : width);
+      return Math.abs(point.x - x - motion.dx) < width / 2 && point.y < bottom && point.y > bottom - width;
     })?.id;
+    if (hit) return hit;
+    if (!this.lastPeacock || !this.farm?.animals.some(({id}) => id === "pavao")) return;
+    const rect = this.lastPeacock.bounds, viewport = this.canvas.getBoundingClientRect();
+    const scale = sceneTransform(viewport.width, viewport.height).scaleX;
+    // Padding is only a fallback: plots and neighboring animals keep their own targets.
+    const minimum = pointerType === "touch" && scale > 0 ? Math.max(48, 44 / scale) : 48;
+    const width = Math.max(rect.width, minimum), height = Math.max(rect.height, minimum);
+    if (contains({x: rect.x - (width - rect.width) / 2, y: rect.y - (height - rect.height) / 2, width, height})) return "pavao";
   }
   close() {
     this.clearAnimalHover();
@@ -540,15 +551,17 @@ export class Scene {
         open = this.sprite(animalPath("pavao", animal.stage, false, false, true), true),
         sleeping = this.sprite(animalPath("pavao", animal.stage, true, false, false), true);
       const selected = sleep ? sleeping : motion.open ? open : closed;
-      const sprite = selected ?? closed ?? open ?? sleeping;
+      const sprite = selected ?? (this.lastPeacock ? undefined : closed ?? open ?? sleeping);
       if (sprite) {
         const geometry = peacockGeometry(sprite === open, sprite === sleeping);
         const normalized = {...sprite,
           footCenterX: (geometry.footX - sprite.x) / sprite.w,
           footBottom: (sprite.y + sprite.h - geometry.footY) / sprite.h,
-          footWidth: 24 / (sprite.w * geometry.scale),
+          footWidth: sprite === sleeping ? 0.95 : 24 / (sprite.w * geometry.scale),
         };
-        this.lastPeacock = {sprite: normalized, width: sprite.w * geometry.scale};
+        const width = sprite.w * geometry.scale;
+        this.lastPeacock = {sprite: normalized, width,
+          bounds: spriteDrawRect(x, bottom, width, sprite.x, sprite.y, sprite.w, sprite.h, normalized.footBottom, normalized.footCenterX)};
       }
       if (this.lastPeacock) {
         const {sprite, width} = this.lastPeacock;
