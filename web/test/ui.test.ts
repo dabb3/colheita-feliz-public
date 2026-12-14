@@ -51,8 +51,8 @@ test('Caviar thumbnail keeps its original source when canvas context is unavaila
 test('wallet uses authenticated name and exact balances with a labelled XP meter',()=>{
  const {renderWallet,root}=ui();renderWallet(root,{name:'<akaza>',level:2,currentXp:'0.5',xpToNext:'25',coins:'9007199254740993.1',greenCoins:'5'});
  const all=nodes(root);assert.ok(all.some(n=>n.textContent==='<akaza>'));
- assert.ok(all.some(n=>n.textContent==='9007199254740993.1'));
- const meter=all.find(n=>n.tag==='progress');assert.equal(meter.value,2);assert.equal(meter.attributes['aria-label'],'Experiência: 0.5 de 25 XP');
+ assert.ok(all.some(n=>n.textContent==='9.007.199.254.740.993,1'));
+ const meter=all.find(n=>n.tag==='progress');assert.equal(meter.value,2);assert.equal(meter.attributes['aria-label'],'Experiência: 0,5 de 25 XP');
 });
 
 test('wallet offers avatar selection and falls back to the original when the photo fails',()=>{

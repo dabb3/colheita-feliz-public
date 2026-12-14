@@ -17,6 +17,7 @@ test('peacock uses anatomical height and foot anchors, never tail width',()=>{
  assert.equal(animalMotion('pavao',4,true).open,false);
  assert.equal(peacockGeometry(true,true).scale,peacockGeometry(false,true).scale);
 });
+import {formatNumber} from '../src/ui-presentation.ts';
 import {ownedSeeds,seedSelection,pestSpriteMotion,hungerGlow,periodAt,tileCenter,pickTile,animalPath,animalWalkingFrame,animalSoundPath,tileArtRect,animalShadowRect,spriteDrawRect,measureSpriteFootprint,widthForMatchingHeight,animalMotion,beeOffset,animalFlip,animalStatusText,animalActionLabel,animalLayer,animalInsidePen,animationFrame,cropHeight,toolShortcutOrder,gameShortcut,shortcutPanelState,tileEffect,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropTooltipModel,untilUtcMidnight,cropGroups,soundForAction,animalProductPath,showAnimalProduct,actionRewardModel,animalClickCommand,friendFeedOptions} from '../src/presentation.ts';
 
 test('the updated idle dog matches the walking sprite height after alpha trim',()=>{
@@ -253,6 +254,17 @@ test('reward gains drop binary float noise from decimal balances',()=>{
  assert.deepEqual(actionRewardModel(before,{coins:'1334.7',greenCoins:'8.3',currentXp:'12.3',level:1}),{coins:100,greens:1,xp:5,level:1,leveledUp:false});
  assert.equal(actionRewardModel(before,{...before,currentXp:'10.3'}).xp,3);
  assert.equal(actionRewardModel({...before,coins:'0.1'},{...before,coins:'0.3'}).coins,0.2);
+});
+
+test('displayed numbers use pt-BR grouping and keep API decimals exact',()=>{
+ assert.equal(formatNumber('400.3'),'400,3');
+ assert.equal(formatNumber('1234567.50'),'1.234.567,5');
+ assert.equal(formatNumber('9007199254740993.1'),'9.007.199.254.740.993,1');
+ assert.equal(formatNumber('-0.10'),'-0,1');
+ assert.equal(formatNumber(5.000000000000001),'5');
+ assert.equal(formatNumber(1500),'1.500');
+ assert.equal(formatNumber(undefined),'0');
+ assert.equal(formatNumber('—'),'—');
 });
 
 test('animal glow marks hunger red and readiness green, pulses gently and respects reduced motion',()=>{

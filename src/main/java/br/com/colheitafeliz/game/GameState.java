@@ -632,7 +632,7 @@ public final class GameState {
         inventory.addFeed(feedId, quantity);
         String name = quantity == 1 ? "ração" : "rações";
         return report(ActionResult.ok("+" + quantity + " " + name + (feedId.equals("growth") ? " de crescimento" : " de produtor")
-                + " | -" + total + " ouro " + recordDailyMission("purchase", quantity)));
+                + " | -" + GameText.money(total) + " ouro " + recordDailyMission("purchase", quantity)));
     }
 
     public boolean hasAnimalForFeed(String feedId) {

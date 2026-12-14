@@ -1,7 +1,7 @@
 import type { Farm, Catalog, Tile, CommandFields, Friend, Gifts } from "./types.ts";
 import { text, image, control, renderDailyAllowance,friendAvatar,vipBadge } from "./ui.ts";
 import { animalPath, productPath, seedArtPath } from "./presentation.ts";
-import { durationLabel, animalCare, cropTimingText, seedGrowthLabel } from "./ui-presentation.ts";
+import { durationLabel, animalCare, cropTimingText, seedGrowthLabel, formatNumber } from "./ui-presentation.ts";
 
 function inventoryCard(name: string, path: string, count: number) {
   const card = document.createElement("article");
@@ -52,7 +52,7 @@ export function renderDeposit(
       item.append(
         image(`classic/icons/${icon}.png`),
         text("span", label),
-        text("strong", String(amount)),
+        text("strong", formatNumber(amount)),
       );
       summary.append(item);
     }
@@ -62,7 +62,7 @@ export function renderDeposit(
         .filter(([, amount]) => Number(amount) > 0)
         .map(
           ([currency, amount]) =>
-            `${amount} ${currency === "GOLD" ? "ouro" : "verdes"}`,
+            `${formatNumber(amount)} ${currency === "GOLD" ? "ouro" : "verdes"}`,
         )
         .join(" + ");
       const sell = control(`Vender tudo · ${value}`, () =>
@@ -328,7 +328,7 @@ export function renderAnimal(
   card.append(text("p", `Ração disponível: ${count}`));
   if (catalog.feedPrices[feedId] !== undefined)
     card.append(
-      control(`Comprar ração · ${catalog.feedPrices[feedId]} ouro`, () =>
+      control(`Comprar ração · ${formatNumber(catalog.feedPrices[feedId])} ouro`, () =>
         onAction({ action: "BUY_FEED", itemId: feedId }),
       ),
     );

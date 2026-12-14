@@ -764,7 +764,7 @@ test('active wallet uses original coin icons, exact XP and the public owner bala
  assert.ok(nodes.some(n=>n.tag==='img'&&n.src?.endsWith('moeda-comum.png')));
  assert.ok(nodes.some(n=>n.tag==='img'&&n.src?.endsWith('moeda-verde.png')));
  assert.ok(nodes.some(n=>n.textContent==='Visitando Amigo'));
- assert.ok(nodes.some(n=>n.textContent==='9007199254740993.1'));
+ assert.ok(nodes.some(n=>n.textContent==='9.007.199.254.740.993,1'));
  assert.equal(nodes.find(n=>n.tag==='progress').value,50);
  assert.equal(elements.get('home').hidden,false);
 });

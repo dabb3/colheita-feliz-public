@@ -1,10 +1,25 @@
 import type {Crop,Tile,Farm} from './types.ts';
 
+const numberFormat=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+
+/**
+ * Formats balances, prices and gains in pt-BR. Decimal strings from the API keep every digit
+ * (balances can exceed 2^53); numbers computed in the browser keep at most two decimals.
+ */
+export function formatNumber(value:string|number|null|undefined):string {
+ if(value===undefined||value===null||value==='')return '0';
+ if(typeof value==='number')return Number.isFinite(value)?numberFormat.format(value):String(value);
+ const match=/^(-?)(\d+)(?:\.(\d+))?$/.exec(value.trim());
+ if(!match)return value;
+ const [,sign,whole,fraction='']=match,digits=whole.replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.'),decimals=fraction.replace(/0+$/,'');
+ return `${sign}${digits}${decimals?','+decimals:''}`;
+}
+
 export function dailyAllowanceText(status?:Farm['dailyAllowance']) {
  if(!status)return undefined;
  const resetAt=Date.parse(status.nextResetAt);
  const reset=Number.isFinite(resetAt)?`Próxima virada: ${new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(resetAt)} (horário local; dia UTC).`:'Renova à meia-noite UTC.';
- return {title:`Ajuda diária · ${status.amount} ouro`,description:'Resgate uma vez por dia. Valores não resgatados não acumulam.',button:status.available?`Resgatar ${status.amount} ouro`:'Já resgatado',disabled:!status.available,reset};
+ return {title:`Ajuda diária · ${formatNumber(status.amount)} ouro`,description:'Resgate uma vez por dia. Valores não resgatados não acumulam.',button:status.available?`Resgatar ${formatNumber(status.amount)} ouro`:'Já resgatado',disabled:!status.available,reset};
 }
 
 export const CROP_TIME_NOTICE='Tempo nominal: mantenha a rega em dia e a planta sem pragas. Solo seco cresce à metade da velocidade; ervas e minhocas pausam o crescimento.';
