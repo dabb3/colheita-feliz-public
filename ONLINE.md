@@ -6,7 +6,9 @@ O desktop continua disponível. O servidor online cria fazendas novas e não imp
 
 Publique primeiro o backend com suporte a `quantity` em `BUY_FEED`.
 Depois publique o frontend. Clientes antigos que omitem `quantity`
-continuam comprando uma unidade por comando.
+continuam comprando uma unidade por comando. O cliente novo só envia
+`quantity` acima de 1, então compras unitárias também funcionam numa API
+anterior ao lote.
 
 ## Testar o servidor
 

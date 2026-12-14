@@ -696,6 +696,11 @@ export function animalClickCommand(
   return visiting ? null : { action: "TEND_ANIMAL", itemId: id };
 }
 
+/** A single unit omits quantity so older APIs, which reject it on BUY_FEED, still accept the purchase. */
+export function feedPurchaseCommand(itemId: string, quantity: number): Record<string, string | number> {
+  return quantity > 1 ? { action: "BUY_FEED", itemId, quantity } : { action: "BUY_FEED", itemId };
+}
+
 // Presentation coordinates only; ownership, stages and eligibility come from the API.
 const growthWidths: Record<string, Record<string, number>> = {
   porco: { BABY: 65, YOUNG: 82, ADULT: 105 },

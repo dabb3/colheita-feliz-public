@@ -18,7 +18,7 @@ test('peacock uses anatomical height and foot anchors, never tail width',()=>{
  assert.equal(peacockGeometry(true,true).scale,peacockGeometry(false,true).scale);
 });
 import {formatNumber} from '../src/ui-presentation.ts';
-import {ownedSeeds,seedSelection,pestSpriteMotion,hungerGlow,periodAt,tileCenter,pickTile,animalPath,animalWalkingFrame,animalSoundPath,tileArtRect,animalShadowRect,spriteDrawRect,measureSpriteFootprint,widthForMatchingHeight,animalMotion,beeOffset,animalFlip,animalStatusText,animalActionLabel,animalLayer,animalInsidePen,animationFrame,cropHeight,toolShortcutOrder,gameShortcut,shortcutPanelState,tileEffect,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropTooltipModel,untilUtcMidnight,cropGroups,soundForAction,animalProductPath,showAnimalProduct,actionRewardModel,animalClickCommand,friendFeedOptions} from '../src/presentation.ts';
+import {ownedSeeds,seedSelection,pestSpriteMotion,hungerGlow,periodAt,tileCenter,pickTile,animalPath,animalWalkingFrame,animalSoundPath,tileArtRect,animalShadowRect,spriteDrawRect,measureSpriteFootprint,widthForMatchingHeight,animalMotion,beeOffset,animalFlip,animalStatusText,animalActionLabel,animalLayer,animalInsidePen,animationFrame,cropHeight,toolShortcutOrder,gameShortcut,shortcutPanelState,tileEffect,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropTooltipModel,untilUtcMidnight,cropGroups,soundForAction,animalProductPath,showAnimalProduct,actionRewardModel,animalClickCommand,friendFeedOptions,feedPurchaseCommand} from '../src/presentation.ts';
 
 test('the updated idle dog matches the walking sprite height after alpha trim',()=>{
  // Trimmed boxes (>12 alpha) of cachorro.png and cachorro-andando.png at 1536×1024.
@@ -265,6 +265,11 @@ test('displayed numbers use pt-BR grouping and keep API decimals exact',()=>{
  assert.equal(formatNumber(1500),'1.500');
  assert.equal(formatNumber(undefined),'0');
  assert.equal(formatNumber('—'),'—');
+});
+
+test('single feed purchases omit quantity for APIs deployed before feed batches',()=>{
+ assert.deepEqual(feedPurchaseCommand('growth',1),{action:'BUY_FEED',itemId:'growth'});
+ assert.deepEqual(feedPurchaseCommand('producer',99),{action:'BUY_FEED',itemId:'producer',quantity:99});
 });
 
 test('animal glow marks hunger red and readiness green, pulses gently and respects reduced motion',()=>{

@@ -17,7 +17,7 @@ import {fertilizerDuration,seedGrowthLabel,CROP_TIME_NOTICE,cropTimingText,purch
 import {PROTECTED_ICON,notificationCount,renderNotifications} from './notifications.ts';
 import {renderAwayReport,startAwayLeaves} from './away-report.ts';
 import {GAME_AVATARS,googleAvatar,avatarSource,avatarImport,type AvatarChoice} from './avatar.ts';
-import {musicArtPath,seedArtPath,ownedSeeds,seedSelection,periodAt,sceneTransform,worldToScreen,tileCenter,animalPath,animalSoundPath,animalStatusText,animalActionLabel,animalClickCommand,friendFeedOptions,animalSaleOffer,animalOwnedSale,gameShortcut,shortcutPanelState,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropGroups,soundForAction,actionRewardModel,cropRemainingAfter,cropNominalRemainingAfter} from './presentation.ts';
+import {feedPurchaseCommand,musicArtPath,seedArtPath,ownedSeeds,seedSelection,periodAt,sceneTransform,worldToScreen,tileCenter,animalPath,animalSoundPath,animalStatusText,animalActionLabel,animalClickCommand,friendFeedOptions,animalSaleOffer,animalOwnedSale,gameShortcut,shortcutPanelState,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropGroups,soundForAction,actionRewardModel,cropRemainingAfter,cropNominalRemainingAfter} from './presentation.ts';
 
 let eventsTimer:number|undefined,eventsBoundary='',eventsRoot:HTMLElement|undefined;
 let socialTimer:number|undefined,socialSyncedOwner='',socialInFlightAction:Parameters<typeof socialCooldown>[0]|undefined;
@@ -763,7 +763,7 @@ function feedIcon(id:FeedId,size:'small'|'large'){
 async function buyFeed(id:FeedId,quantity:number){
  const before=own?.feed?.[id]??0;
  const farm=own?.owner;
- await action({action:'BUY_FEED',itemId:id,quantity});
+ await action(feedPurchaseCommand(id,quantity));
  if(own?.owner===farm&&(own?.feed?.[id]??0)>before)content.querySelector(`[data-feed-stock="${id}"]`)?.classList.add('feed-stock-pulse');
 }
 const EMPTY_SEED_BAG='Você não tem sementes. Compre na Loja ou resgate recompensas.';
