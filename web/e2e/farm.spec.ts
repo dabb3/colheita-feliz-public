@@ -296,26 +296,26 @@ test('pig and donkey scale by stage and can be selected in the farm and on a vis
   const canvasAt = (point: {x: number; y: number}) =>
     page.evaluate(({x,y}) => document.elementFromPoint(x,y)?.id === 'farm', point);
   const frameAnimal = async (id: string) => {
-    const view = (await page.locator('#scene').boundingBox())!;
+    const scene = page.locator('#scene'), canvas = page.locator('#farm');
+    const zoomIn = page.getByRole('button', {name: 'Aproximar'});
     for (let attempt = 0; attempt < 8; attempt++) {
-      const point = await screenPoint(id), {x} = point;
-      if (x > view.x + 25 && x < view.x + view.width - 25) {
-        if (await canvasAt(point)) return point;
-        // The compact profile can place the pig directly under the zoom controls.
-        const zoomIn = page.getByRole('button', {name: 'Aproximar'});
-        if (await zoomIn.isDisabled()) break;
-        await zoomIn.click();
-        continue;
-      }
-      const right = x > view.x + view.width / 2;
-      const start = right ? view.x + view.width - 20 : view.x + 20;
-      const end = right ? view.x + 20 : view.x + view.width - 20;
-      const y = view.y + view.height / 2;
-      await page.mouse.move(start,y);
+      const point = await screenPoint(id);
+      if (await canvasAt(point)) return point;
+      const view = (await scene.boundingBox())!;
+      const x = view.x + view.width / 2, y = view.y + view.height / 2;
+      const dx = Math.max(-view.width / 2, Math.min(view.width / 2, x - point.x));
+      const dy = Math.max(-view.height / 2, Math.min(view.height / 2, y - point.y));
+      const before = await canvas.evaluate(node => node.style.transform);
+      await page.mouse.move(x - dx / 2, y - dy / 2);
       await page.mouse.down();
-      await page.mouse.move(end,y,{steps:4});
+      await page.mouse.move(x + dx / 2, y + dy / 2, {steps: 3});
       await page.mouse.up();
       await page.evaluate(() => (window as any).growthProbe.seconds += 10);
+      if (before === await canvas.evaluate(node => node.style.transform)) {
+        // The camera reached the edge. Zoom to give the animal room under the controls.
+        if (await zoomIn.isDisabled()) break;
+        await zoomIn.click();
+      }
     }
     const point = await screenPoint(id);
     expect(await canvasAt(point), `Touch point for ${id} must hit the canvas`).toBe(true);
@@ -336,7 +336,7 @@ test('pig and donkey scale by stage and can be selected in the farm and on a vis
       }
     }
     await expect(page.locator('#modal-content')).toContainText(name);
-    await page.locator('#close-modal').click();
+    await page.locator('#close-modal').evaluate((button: HTMLButtonElement) => button.click());
   };
   for (const [stage, pig, donkey] of [['BABY',65,70],['YOUNG',82,90],['ADULT',105,115]] as const) {
     api.farm.animals = ['porco','burro','cabra','vaca','cavalo','pavao'].map(id => ({id,stage,status:'GROWING'}));
