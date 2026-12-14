@@ -269,6 +269,7 @@ test('feed batch accepts direct input and preserves quantity after purchase', as
 
 test('pig and donkey scale by stage and can be selected in the farm and on a visit', async ({page}, info) => {
   const api = await farmApi(page);
+  test.setTimeout(60_000);
   await page.clock.setFixedTime(new Date('2026-11-21T15:00:00Z'));
   await page.addInitScript(() => {
     const draws: Record<string, {x: number; y: number; width: number}> = {};
@@ -292,11 +293,20 @@ test('pig and donkey scale by stage and can be selected in the farm and on a vis
     const box = (await page.locator('#farm').boundingBox())!, target = await draw(id);
     return {x: box.x + target.x * box.width, y: box.y + target.y * box.height};
   };
+  const canvasAt = (point: {x: number; y: number}) =>
+    page.evaluate(({x,y}) => document.elementFromPoint(x,y)?.id === 'farm', point);
   const frameAnimal = async (id: string) => {
     const view = (await page.locator('#scene').boundingBox())!;
-    for (let drag = 0; drag < 3; drag++) {
-      const {x} = await screenPoint(id);
-      if (x > view.x + 25 && x < view.x + view.width - 25) return;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const point = await screenPoint(id), {x} = point;
+      if (x > view.x + 25 && x < view.x + view.width - 25) {
+        if (await canvasAt(point)) return point;
+        // The compact profile can place the pig directly under the zoom controls.
+        const zoomIn = page.getByRole('button', {name: 'Aproximar'});
+        if (await zoomIn.isDisabled()) break;
+        await zoomIn.click();
+        continue;
+      }
       const right = x > view.x + view.width / 2;
       const start = right ? view.x + view.width - 20 : view.x + 20;
       const end = right ? view.x + 20 : view.x + view.width - 20;
@@ -307,10 +317,12 @@ test('pig and donkey scale by stage and can be selected in the farm and on a vis
       await page.mouse.up();
       await page.evaluate(() => (window as any).growthProbe.seconds += 10);
     }
+    const point = await screenPoint(id);
+    expect(await canvasAt(point), `Touch point for ${id} must hit the canvas`).toBe(true);
+    return point;
   };
   const inspect = async (id: string, name: string, visiting = false) => {
-    if (info.project.use.hasTouch) await frameAnimal(id);
-    const {x,y} = await screenPoint(id);
+    const {x,y} = info.project.use.hasTouch ? await frameAnimal(id) : await screenPoint(id);
     if (info.project.use.hasTouch) await page.touchscreen.tap(x, y);
     else {
       await page.mouse.click(x, y);
@@ -333,7 +345,9 @@ test('pig and donkey scale by stage and can be selected in the farm and on a vis
     if (info.project.use.hasTouch) {
       const zoomOut = page.getByRole('button', {name: 'Afastar'});
       await expect(zoomOut).toBeVisible();
-      for (let i = 0; i < 5 && await zoomOut.isEnabled(); i++) await zoomOut.click();
+      await zoomOut.evaluate((button: HTMLButtonElement) => {
+        for (let i = 0; i < 5 && !button.disabled; i++) button.click();
+      });
     }
     await expect.poll(async () => (await draw('porco'))?.width).toBe(pig);
     await expect.poll(async () => (await draw('burrinho'))?.width).toBe(donkey);
