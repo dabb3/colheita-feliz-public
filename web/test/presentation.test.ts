@@ -248,6 +248,13 @@ test('action reward toast reports wallet, XP, and level changes',()=>{
  assert.deepEqual(actionRewardModel(before,{coins:'100',greenCoins:'4',currentXp:'0',level:2}),{coins:0,greens:0,xp:0,level:2,leveledUp:true});
 });
 
+test('reward gains drop binary float noise from decimal balances',()=>{
+ const before={coins:'1234.7',greenCoins:'7.3',currentXp:'7.3',level:1};
+ assert.deepEqual(actionRewardModel(before,{coins:'1334.7',greenCoins:'8.3',currentXp:'12.3',level:1}),{coins:100,greens:1,xp:5,level:1,leveledUp:false});
+ assert.equal(actionRewardModel(before,{...before,currentXp:'10.3'}).xp,3);
+ assert.equal(actionRewardModel({...before,coins:'0.1'},{...before,coins:'0.3'}).coins,0.2);
+});
+
 test('animal glow marks hunger red and readiness green, pulses gently and respects reduced motion',()=>{
  for(const status of ['PRODUCING','GROWING','SLEEPING'])assert.equal(hungerGlow(status,1,false),undefined);
  const blurs=[0,0.4,0.8,1.2].map(seconds=>hungerGlow('HUNGRY',seconds,false).blur);

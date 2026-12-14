@@ -162,8 +162,9 @@ export function actionRewardModel(
 ) {
   const level = after.level ?? before.level ?? 0,
     leveledUp = level > (before.level ?? 0);
+  // Balances are decimal strings; toFixed drops binary noise such as 12.3 - 7.3 = 5.000000000000001.
   const gain = (previous: string | undefined, current: string | undefined) =>
-    Math.max(0, Number(current ?? 0) - Number(previous ?? 0));
+    Math.max(0, Number((Number(current ?? 0) - Number(previous ?? 0)).toFixed(8)));
   return {
     coins: gain(before.coins, after.coins),
     greens: gain(before.greenCoins, after.greenCoins),
