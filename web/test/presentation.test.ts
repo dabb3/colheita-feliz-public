@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {peacockGeometry} from '../src/presentation.ts';
+import {animalLayout, animalRenderWidth, peacockGeometry} from '../src/presentation.ts';
 
 test('peacock uses anatomical height and foot anchors, never tail width',()=>{
  const closed=peacockGeometry(false,false),open=peacockGeometry(true,false);
@@ -17,7 +17,8 @@ test('peacock uses anatomical height and foot anchors, never tail width',()=>{
  assert.equal(animalMotion('pavao',4,true).open,false);
  assert.equal(peacockGeometry(true,true).scale,peacockGeometry(false,true).scale);
 });
-import {ownedSeeds,seedSelection,pestSpriteMotion,hungerGlow,periodAt,tileCenter,pickTile,animalPath,animalWalkingFrame,animalSoundPath,tileArtRect,animalShadowRect,spriteDrawRect,measureSpriteFootprint,widthForMatchingHeight,animalMotion,beeOffset,animalFlip,animalStatusText,animalActionLabel,animalLayer,animalInsidePen,animationFrame,cropHeight,toolShortcutOrder,gameShortcut,shortcutPanelState,tileEffect,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropTooltipModel,untilUtcMidnight,cropGroups,soundForAction,animalProductPath,showAnimalProduct,actionRewardModel,animalClickCommand,friendFeedOptions} from '../src/presentation.ts';
+import {formatNumber} from '../src/ui-presentation.ts';
+import {ownedSeeds,seedSelection,pestSpriteMotion,hungerGlow,periodAt,tileCenter,pickTile,animalPath,animalWalkingFrame,animalSoundPath,tileArtRect,animalShadowRect,spriteDrawRect,measureSpriteFootprint,widthForMatchingHeight,animalMotion,beeOffset,animalFlip,animalStatusText,animalActionLabel,animalLayer,animalInsidePen,animationFrame,cropHeight,toolShortcutOrder,gameShortcut,shortcutPanelState,tileEffect,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropTooltipModel,untilUtcMidnight,cropGroups,soundForAction,animalProductPath,showAnimalProduct,actionRewardModel,animalClickCommand,friendFeedOptions,feedPurchaseCommand} from '../src/presentation.ts';
 
 test('the updated idle dog matches the walking sprite height after alpha trim',()=>{
  // Trimmed boxes (>12 alpha) of cachorro.png and cachorro-andando.png at 1536×1024.
@@ -248,6 +249,29 @@ test('action reward toast reports wallet, XP, and level changes',()=>{
  assert.deepEqual(actionRewardModel(before,{coins:'100',greenCoins:'4',currentXp:'0',level:2}),{coins:0,greens:0,xp:0,level:2,leveledUp:true});
 });
 
+test('reward gains drop binary float noise from decimal balances',()=>{
+ const before={coins:'1234.7',greenCoins:'7.3',currentXp:'7.3',level:1};
+ assert.deepEqual(actionRewardModel(before,{coins:'1334.7',greenCoins:'8.3',currentXp:'12.3',level:1}),{coins:100,greens:1,xp:5,level:1,leveledUp:false});
+ assert.equal(actionRewardModel(before,{...before,currentXp:'10.3'}).xp,3);
+ assert.equal(actionRewardModel({...before,coins:'0.1'},{...before,coins:'0.3'}).coins,0.2);
+});
+
+test('displayed numbers use pt-BR grouping and keep API decimals exact',()=>{
+ assert.equal(formatNumber('400.3'),'400,3');
+ assert.equal(formatNumber('1234567.50'),'1.234.567,5');
+ assert.equal(formatNumber('9007199254740993.1'),'9.007.199.254.740.993,1');
+ assert.equal(formatNumber('-0.10'),'-0,1');
+ assert.equal(formatNumber(5.000000000000001),'5');
+ assert.equal(formatNumber(1500),'1.500');
+ assert.equal(formatNumber(undefined),'0');
+ assert.equal(formatNumber('—'),'—');
+});
+
+test('single feed purchases omit quantity for APIs deployed before feed batches',()=>{
+ assert.deepEqual(feedPurchaseCommand('growth',1),{action:'BUY_FEED',itemId:'growth'});
+ assert.deepEqual(feedPurchaseCommand('producer',99),{action:'BUY_FEED',itemId:'producer',quantity:99});
+});
+
 test('animal glow marks hunger red and readiness green, pulses gently and respects reduced motion',()=>{
  for(const status of ['PRODUCING','GROWING','SLEEPING'])assert.equal(hungerGlow(status,1,false),undefined);
  const blurs=[0,0.4,0.8,1.2].map(seconds=>hungerGlow('HUNGRY',seconds,false).blur);
@@ -297,4 +321,13 @@ test('pest motion stays deterministic and within soil bounds across complete cyc
   assert.ok(Math.abs(worm.dx)<=3&&Math.abs(worm.dy)<=1&&Math.abs(worm.angle)<=4*Math.PI/180);
   assert.deepEqual(pestSpriteMotion('worm',time,seed,index),worm);
  }
+});
+
+test('only pigs and donkeys have stage-specific display widths', () => {
+  const stages = ['BABY', 'YOUNG', 'ADULT'];
+  for (const [id, widths] of Object.entries({porco: [65, 82, 105], burro: [70, 90, 115]}))
+    assert.deepEqual(stages.map(stage => animalRenderWidth(id, stage)), widths);
+  for (const [id, [, , width]] of Object.entries(animalLayout))
+    if (id !== 'porco' && id !== 'burro')
+      for (const stage of stages) assert.equal(animalRenderWidth(id, stage), width);
 });

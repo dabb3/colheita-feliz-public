@@ -1,7 +1,7 @@
 import type { Farm, Catalog, CommandFields, Friend } from "./types.ts";
 import {avatarSource,type AvatarChoice} from './avatar.ts';
 import { animalPath, measureSpriteFootprint } from "./presentation.ts";
-import { fertilizerDuration, xpPercent, purchaseLock, seedGrowthLabel, CROP_TIME_NOTICE, dailyAllowanceText } from "./ui-presentation.ts";
+import { fertilizerDuration, formatNumber, xpPercent, purchaseLock, seedGrowthLabel, CROP_TIME_NOTICE, dailyAllowanceText } from "./ui-presentation.ts";
 
 export function text(tag: string, value: string, className = "") {
   const node = document.createElement(tag);
@@ -102,18 +102,18 @@ export function renderWallet(
   progress.value = xpPercent(farm.currentXp, farm.xpToNext);
   progress.setAttribute(
     "aria-label",
-    `Experiência: ${farm.currentXp ?? 0} de ${farm.xpToNext ?? 0} XP`,
+    `Experiência: ${formatNumber(farm.currentXp)} de ${formatNumber(farm.xpToNext)} XP`,
   );
   const xp = text(
     "small",
-    `${farm.currentXp ?? 0} / ${farm.xpToNext ?? 0} XP`,
+    `${formatNumber(farm.currentXp)} / ${formatNumber(farm.xpToNext)} XP`,
     "xp-label",
   );
   const coins = document.createElement("div");
   coins.className = "balances";
   for (const [icon, value, label] of [
-    ["moeda-comum", farm.coins ?? "0", "ouro"],
-    ["moeda-verde", farm.greenCoins ?? "0", "verdes"],
+    ["moeda-comum", formatNumber(farm.coins), "ouro"],
+    ["moeda-verde", formatNumber(farm.greenCoins), "verdes"],
   ]) {
     const row = document.createElement("div");
     row.setAttribute("aria-label", `${value} ${label}`);
@@ -220,15 +220,15 @@ export function renderMarket(
     if (lock) card.append(text("span", lock, "lock-badge"));
     for (const [currency, price] of Object.entries(item.prices)) {
       const label = currency === "GOLD" ? "ouro" : "verdes",
-        buy = control(`Comprar · ${price}`, () =>
+        buy = control(`Comprar · ${formatNumber(price)}`, () =>
           onBuy({ action: item.action, itemId: item.id, currency }),
         );
       buy.disabled = !!lock;
       buy.setAttribute(
         "aria-label",
-        `Comprar ${item.name} por ${price} ${label}`,
+        `Comprar ${item.name} por ${formatNumber(price)} ${label}`,
       );
-      buy.title = lock ?? `${price} ${label}`;
+      buy.title = lock ?? `${formatNumber(price)} ${label}`;
       buy.append(
         image(
           `classic/icons/moeda-${currency === "GOLD" ? "comum" : "verde"}.png`,

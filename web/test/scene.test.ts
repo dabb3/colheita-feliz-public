@@ -402,3 +402,42 @@ test('building and fence decorations keep classic geometry, fall back while load
  assert.equal(scene.sprites.get(`${'classic/decorations/tropical/main-house.webp'}:false:`),undefined);
  scene.close();
 });
+
+test('pig and donkey walk at standing height, keep their feet anchored and use the drawn bounds',()=>{
+ const drawn=[],shadows=[];
+ let seconds=0,night=false;
+ const context={
+  save(){},restore(){},translate(){},scale(){},beginPath(){},fill(){},
+  ellipse(...args){shadows.push(args);},drawImage(image,...args){drawn.push({path:image.src,args});}
+ };
+ const canvas={width:1600,height:900,addEventListener(){},getContext:()=>context,
+  getBoundingClientRect:()=>({width:400,height:225,left:0,top:0})};
+ const environment={...presentation,...decorations,periodAt:()=>night?'night':'day',performance:{now:()=>seconds*1000},
+  AbortController,window:{requestAnimationFrame:()=>1,matchMedia:()=>({matches:false})}};
+ const source=readFileSync(new URL('../src/scene.ts',import.meta.url),'utf8').replace(/^import\b[\s\S]*?;\s*/gm,'').replace('export class Scene','class Scene');
+ runInNewContext(stripTypeScriptTypes(source)+'\nglobalThis.Scene=Scene;',environment);
+ const scene=new environment.Scene(canvas,{crops:[],animals:[]},()=>{},()=>{},()=>{});
+ for(const id of ['porco','burro']){
+  const stage='BABY',animal={id,stage,status:'HUNGRY'};
+  scene.farm={animals:[animal]};
+  const walkingTime=Array.from({length:100},(_,i)=>i/10).find(time=>presentation.animalMotion(id,time).walking);
+  assert.ok(walkingTime);
+  const standingHeight=presentation.animalRenderWidth(id,stage)*.8;
+  for(const [time,sleep,walking,w,h] of [[0,false,false,100,80],[walkingTime,false,true,115,82],[0,true,false,108,50]]){
+   seconds=time;night=sleep;
+   const path=presentation.animalPath(id,stage,sleep,walking,false);
+   scene.sprites.set(path+':true:',{image:{src:path},x:0,y:0,w,h,footCenterX:.32,footBottom:0,footWidth:.25});
+   scene.drawAnimal(animal,time,sleep);
+   const draw=drawn.at(-1),[x,y,width,height]=draw.args.slice(-4);
+   const motion=presentation.animalMotion(id,time,sleep),anchor=presentation.animalLayout[id][0]+motion.dx;
+   const flipped=presentation.animalFlip(id,motion.facingRight),center=flipped?2*anchor-x-width/2:x+width/2;
+   assert.equal(draw.path,path);
+   assert.ok(Math.abs(height-(sleep?width*h/w:standingHeight))<1e-9);
+   assert.ok(Math.abs(y+height-shadows.at(-1)[1])<1e-9);
+   assert.equal(scene.animalAt({x:center,y:y+height/2}),id);
+   assert.equal(scene.animalAt({x:center,y:y-8}),undefined);
+   assert.equal(scene.animalAt({x:center,y:y-8},'touch'),id);
+   assert.equal(scene.animalAt({x:center,y:y-55},'touch'),undefined);
+  }
+ }
+});

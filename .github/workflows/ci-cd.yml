@@ -225,42 +225,42 @@ jobs:
           convert_to_sarif server/build/reports/spotbugs/test.xml server/build/reports/spotbugs/test.sarif "server/src/test/java/"
 
       - name: Upload Server SpotBugs SARIF to PR
-        if: github.event_name == 'pull_request' && always()
+        if: github.event_name == 'pull_request' && always() && hashFiles('server/build/reports/spotbugs/main.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: server/build/reports/spotbugs/main.sarif
           category: spotbugs-server-main
 
       - name: Upload Server Test SpotBugs SARIF to PR
-        if: github.event_name == 'pull_request' && always()
+        if: github.event_name == 'pull_request' && always() && hashFiles('server/build/reports/spotbugs/test.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: server/build/reports/spotbugs/test.sarif
           category: spotbugs-server-test
 
       - name: Upload Core SpotBugs SARIF to PR
-        if: github.event_name == 'pull_request' && always()
+        if: github.event_name == 'pull_request' && always() && hashFiles('core/build/reports/spotbugs/main.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: core/build/reports/spotbugs/main.sarif
           category: spotbugs-core-main
 
       - name: Upload Core Test SpotBugs SARIF to PR
-        if: github.event_name == 'pull_request' && always()
+        if: github.event_name == 'pull_request' && always() && hashFiles('core/build/reports/spotbugs/test.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: core/build/reports/spotbugs/test.sarif
           category: spotbugs-core-test
 
       - name: Upload SpotBugs SARIF to PR
-        if: github.event_name == 'pull_request' && always()
+        if: github.event_name == 'pull_request' && always() && hashFiles('build/reports/spotbugs/main.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: build/reports/spotbugs/main.sarif
           category: spotbugs-main
 
       - name: Upload SpotBugs Test SARIF to PR
-        if: github.event_name == 'pull_request' && always()
+        if: github.event_name == 'pull_request' && always() && hashFiles('build/reports/spotbugs/test.sarif') != ''
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: build/reports/spotbugs/test.sarif

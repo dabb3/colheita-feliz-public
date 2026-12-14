@@ -37,7 +37,7 @@ record Command(UUID requestId, String expectedRevision, String action, String it
             throw new ApiFailure(400, "Ração inválida.");
         if (action.equals("CLEAR_TITLE") && (itemId != null || currency != null || column != null || row != null || harvestRevision != null || feedId != null || category != null))
             throw new ApiFailure(400, "Remover o título não aceita outros campos.");
-        if (quantity != null && !Set.of("BUY_SEED", "BUY_FERTILIZER").contains(action))
+        if (quantity != null && !Set.of("BUY_SEED", "BUY_FERTILIZER", "BUY_FEED").contains(action))
             throw new ApiFailure(400, "Quantidade não permitida nesta ação.");
         if (quantity != null && (quantity < 1 || quantity > MAX_PURCHASE_QUANTITY))
             throw new ApiFailure(400, "Escolha de 1 a " + MAX_PURCHASE_QUANTITY + " unidades.");

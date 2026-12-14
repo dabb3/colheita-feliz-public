@@ -274,3 +274,20 @@ test('a malformed success cannot clear an uncertain action receipt',async()=>{
  const api=new ApiClient('http://localhost','alice',async()=>'token',memory(),async url=>url.endsWith('/v1/request-id')?new Response('{"requestId":"receipt"}'):new Response('<html>not a confirmation</html>'));
  await assert.rejects(api.mutate('/v1/me/actions',{action:'PLOW'}));assert.ok(api.pending);
 });
+
+test('feed batch keeps quantity, revision and request ID through a retry', async () => {
+ const bodies = [];
+ const api = new ApiClient('http://localhost','alice',async()=> 'token',memory(),async(url,init)=>{
+  if(url.endsWith('/v1/request-id'))return new Response('{"requestId":"feed-receipt"}');
+  bodies.push(JSON.parse(init.body));
+  if(bodies.length===1)throw new TypeError('offline');
+  return new Response('{"result":{"success":true},"farm":{"owner":"alice","revision":"8","feed":{"growth":99}}}');
+ });
+ const batch={action:'BUY_FEED',itemId:'growth',quantity:99,expectedRevision:'7'};
+ await assert.rejects(api.mutate('/v1/me/actions',batch),/offline/);
+ assert.deepEqual(bodies,[{...batch,requestId:'feed-receipt'}]);
+ const reply=await api.retry();
+ assert.deepEqual(bodies[1],bodies[0]);
+ assert.equal(reply.farm.feed.growth,99);
+ assert.equal(api.pending,null);
+});

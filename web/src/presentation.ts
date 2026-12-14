@@ -162,8 +162,9 @@ export function actionRewardModel(
 ) {
   const level = after.level ?? before.level ?? 0,
     leveledUp = level > (before.level ?? 0);
+  // Balances are decimal strings; toFixed drops binary noise such as 12.3 - 7.3 = 5.000000000000001.
   const gain = (previous: string | undefined, current: string | undefined) =>
-    Math.max(0, Number(current ?? 0) - Number(previous ?? 0));
+    Math.max(0, Number((Number(current ?? 0) - Number(previous ?? 0)).toFixed(8)));
   return {
     coins: gain(before.coins, after.coins),
     greens: gain(before.greenCoins, after.greenCoins),
@@ -695,7 +696,21 @@ export function animalClickCommand(
   return visiting ? null : { action: "TEND_ANIMAL", itemId: id };
 }
 
+/** A single unit omits quantity so older APIs, which reject it on BUY_FEED, still accept the purchase. */
+export function feedPurchaseCommand(itemId: string, quantity: number): Record<string, string | number> {
+  return quantity > 1 ? { action: "BUY_FEED", itemId, quantity } : { action: "BUY_FEED", itemId };
+}
+
 // Presentation coordinates only; ownership, stages and eligibility come from the API.
+const growthWidths: Record<string, Record<string, number>> = {
+  porco: { BABY: 65, YOUNG: 82, ADULT: 105 },
+  burro: { BABY: 70, YOUNG: 90, ADULT: 115 },
+};
+
+export function animalRenderWidth(id: string, stage: string): number {
+  return growthWidths[id]?.[stage] ?? animalLayout[id]?.[2] ?? 0;
+}
+
 export const animalLayout: Record<string, [number, number, number]> = {
   galinha: [1170, 425, 62],
   pato: [1350, 350, 48],

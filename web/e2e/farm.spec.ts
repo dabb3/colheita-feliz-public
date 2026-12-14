@@ -8,7 +8,7 @@ async function farmApi(page: Page) {
   const farm = {
     owner: 'alice', name: 'Alice', own: true, revision: '1', serverTime: '2026-11-21T15:00:00Z',
     coins: '500', greenCoins: '5', level: 1, currentXp: '0', xpToNext: '25', avatarSelected: true,
-    seedCounts: {nabo: 2}, fertilizers: {}, feed: {}, animals: [], missions: [],
+    seedCounts: {nabo: 2}, fertilizers: {}, feed: {growth: 0}, animals: [] as {id: string; stage: string; status: string}[], missions: [],
     activeBackgroundId: 'inverno', ownedBackgroundIds: ['default', 'inverno', 'outono'],
     tiles: [{column: 0, row: 0, unlocked: true, state: 'GRASS', stage: 0, season: 1, seasons: 1,
       watered: false, dry: false, paused: false, weeds: false, insects: 0, fertilized: false,
@@ -24,6 +24,8 @@ async function farmApi(page: Page) {
       fertilizers: data('fertilizers'), feedPrices: {producer: 120, growth: 80}, vip: {greenPrice: 100}});
     if (path === '/v1/request-id') return json({requestId: `browser-receipt-${++ids}`});
     if (path === '/v1/me/farm') return json(farm);
+    if (path === '/v1/friends') return json([{id: 'bob', name: 'Bob', level: 10}]);
+    if (path === '/v1/farms/bob/visit') return json({...farm, owner: 'bob', name: 'Bob', own: false});
     if (path === '/v1/me/actions') {
       const body = request.postData()!; bodies.push(body);
       const command = JSON.parse(body);
@@ -36,6 +38,15 @@ async function farmApi(page: Page) {
         expect(tile.state).toBe('PLOWED'); expect(command.itemId).toBe('nabo');
         Object.assign(tile, {state: 'GROWING', cropId: 'nabo', stage: 1}); farm.seedCounts.nabo--;
       } else if (command.action === 'WATER') { expect(tile.state).toBe('GROWING'); tile.watered = true; }
+      else if (command.action === 'BUY_FEED') {
+        expect(command.itemId).toBe('growth');
+        expect(command.quantity).toBe(99);
+        farm.feed.growth += command.quantity;
+        farm.coins = String(Number(farm.coins) - 80 * command.quantity);
+      }
+      else if (command.action === 'TEND_ANIMAL') {
+        expect(farm.animals.some(animal => animal.id === command.itemId)).toBe(true);
+      }
       else if (command.action === 'EQUIP_BACKGROUND') farm.activeBackgroundId = command.itemId;
       else throw new Error(`Unexpected command: ${command.action}`);
       farm.revision = String(Number(farm.revision) + 1);
@@ -233,4 +244,131 @@ test('paused fake clock keeps the farm painted after a mobile backing-store clea
     canvas.dispatchEvent(new Event('backingstorechange'));
   });
   expect(await painted()).toBeGreaterThan(0.5);
+});
+
+test('feed batch accepts direct input and preserves quantity after purchase', async ({page}, info) => {
+  const api = await farmApi(page);
+  api.farm.coins = '7920';
+  api.farm.animals = [{id: 'porco', stage: 'BABY', status: 'HUNGRY'}];
+  await login(page);
+  await page.locator('#shop').click();
+  await page.getByRole('tab', {name: 'Animais'}).click();
+  const input = page.getByRole('spinbutton', {name: 'Quantidade de ração de crescimento, de 1 a 99'});
+  await expect(input).toHaveAttribute('inputmode', 'numeric');
+  await input.fill('10');
+  await expect(page.getByRole('button', {name: 'Comprar 10 unidades de ração de crescimento por 800 ouro'})).toBeEnabled();
+  await input.fill('99');
+  await page.screenshot({path: info.outputPath('racao-lote.png')});
+  await page.getByRole('button', {name: 'Comprar 99 unidades de ração de crescimento por 7.920 ouro'}).click();
+  await expect(page.locator('[data-feed-stock="growth"]')).toHaveText('×99');
+  await expect(input).toHaveValue('99');
+  await expect(page.getByRole('button', {name: /Ouro insuficiente para comprar 99 unidades de ração de crescimento/})).toBeDisabled();
+  expect(api.bodies).toHaveLength(1);
+  await page.screenshot({path: info.outputPath('racao-saldo-insuficiente.png')});
+});
+
+test('pig and donkey scale by stage and can be selected in the farm and on a visit', async ({page}, info) => {
+  const api = await farmApi(page);
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date('2026-11-21T15:00:00Z'));
+  await page.addInitScript(() => {
+    const draws: Record<string, {x: number; y: number; width: number}> = {};
+    const probe = {draws, seconds: 0};
+    Object.assign(window, {growthProbe: probe});
+    const context = CanvasRenderingContext2D.prototype;
+    const drawImage = context.drawImage;
+    context.drawImage = function(image: CanvasImageSource, ...args: number[]) {
+      const match = this.canvas.id === 'farm' && image instanceof HTMLImageElement && image.src.match(/\/animals\/(porco|burrinho)\//);
+      if (match && args.length === 8) {
+        const [, , , , x, y, width, height] = args;
+        const center = this.getTransform().transformPoint(new DOMPoint(x + width / 2, y + height / 2));
+        draws[match[1]] = {x: center.x / this.canvas.width, y: center.y / this.canvas.height, width};
+      }
+      Reflect.apply(drawImage, this, [image, ...args]);
+    };
+    Object.defineProperty(performance, 'now', {value: () => probe.seconds * 1000});
+  });
+  const draw = (id: string) => page.evaluate(id => (window as any).growthProbe.draws[id], id);
+  const screenPoint = async (id: string) => {
+    const box = (await page.locator('#farm').boundingBox())!, target = await draw(id);
+    return {x: box.x + target.x * box.width, y: box.y + target.y * box.height};
+  };
+  const canvasAt = (point: {x: number; y: number}) =>
+    page.evaluate(({x,y}) => document.elementFromPoint(x,y)?.id === 'farm', point);
+  const frameAnimal = async (id: string) => {
+    const scene = page.locator('#scene'), canvas = page.locator('#farm');
+    const zoomIn = page.getByRole('button', {name: 'Aproximar'});
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const point = await screenPoint(id);
+      if (await canvasAt(point)) return point;
+      const view = (await scene.boundingBox())!;
+      const x = view.x + view.width / 2, y = view.y + view.height / 2;
+      const dx = Math.max(-view.width / 2, Math.min(view.width / 2, x - point.x));
+      const dy = Math.max(-view.height / 2, Math.min(view.height / 2, y - point.y));
+      const before = await canvas.evaluate(node => node.style.transform);
+      await page.mouse.move(x - dx / 2, y - dy / 2);
+      await page.mouse.down();
+      await page.mouse.move(x + dx / 2, y + dy / 2, {steps: 3});
+      await page.mouse.up();
+      await page.evaluate(() => (window as any).growthProbe.seconds += 10);
+      if (before === await canvas.evaluate(node => node.style.transform)) {
+        // The camera reached the edge. Zoom to give the animal room under the controls.
+        if (await zoomIn.isDisabled()) break;
+        await zoomIn.click();
+      }
+    }
+    const point = await screenPoint(id);
+    expect(await canvasAt(point), `Touch point for ${id} must hit the canvas`).toBe(true);
+    return point;
+  };
+  const inspect = async (id: string, name: string, visiting = false) => {
+    const {x,y} = info.project.use.hasTouch ? await frameAnimal(id) : await screenPoint(id);
+    if (info.project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else {
+      await page.mouse.click(x, y);
+      if (!visiting) {
+        await expect.poll(() => JSON.parse(api.bodies.at(-1) ?? '{}')).toMatchObject({
+          action: 'TEND_ANIMAL', itemId: id === 'burrinho' ? 'burro' : id,
+        });
+        await expect(page.locator('#pending')).toBeHidden();
+        await expect(page.locator('#notice')).toContainText('Ação concluída.');
+        return;
+      }
+    }
+    await expect(page.locator('#modal-content')).toContainText(name);
+    await page.locator('#close-modal').evaluate((button: HTMLButtonElement) => button.click());
+  };
+  for (const [stage, pig, donkey] of [['BABY',65,70],['YOUNG',82,90],['ADULT',105,115]] as const) {
+    api.farm.animals = ['porco','burro','cabra','vaca','cavalo','pavao'].map(id => ({id,stage,status:'GROWING'}));
+    if (stage === 'BABY') await login(page);
+    else await page.reload();
+    if (info.project.use.hasTouch) {
+      const zoomOut = page.getByRole('button', {name: 'Afastar'});
+      await expect(zoomOut).toBeVisible();
+      await zoomOut.evaluate((button: HTMLButtonElement) => {
+        for (let i = 0; i < 5 && !button.disabled; i++) button.click();
+      });
+    }
+    await expect.poll(async () => (await draw('porco'))?.width).toBe(pig);
+    await expect.poll(async () => (await draw('burrinho'))?.width).toBe(donkey);
+    if (info.project.use.hasTouch) {
+      for (const id of ['burrinho','porco']) {
+        await frameAnimal(id);
+        await page.screenshot({path: info.outputPath(stage.toLowerCase()+'-'+id+'.png')});
+      }
+    } else await page.screenshot({path: info.outputPath(stage.toLowerCase()+'.png')});
+    if (stage === 'BABY') {
+      await inspect('porco', 'Porco');
+      await inspect('burrinho', 'Burro');
+    }
+  }
+  if (info.project.use.isMobile) await page.locator('#more').click();
+  await page.locator('#friends').click();
+  await page.getByRole('button', {name: 'Visitar fazenda'}).click();
+  await expect(page.locator('#home')).not.toHaveAttribute('hidden');
+  await expect.poll(async () => (await draw('porco'))?.width).toBe(105);
+  await expect.poll(async () => (await draw('burrinho'))?.width).toBe(115);
+  await inspect('porco', 'Porco', true);
+  await inspect('burrinho', 'Burro', true);
+  await page.screenshot({path: info.outputPath('visita.png')});
 });

@@ -13,11 +13,11 @@ import {BACKGROUND_PACKS,backgroundPath,DEFAULT_BACKGROUND,type Period} from './
 import {buildingDecorationItems,decorationTabLabel,decorationTabShortLabel,type DecorationTab} from './decoration-menu.ts';
 import {DecorationImageCache,LatestDecorationPreview} from './decoration-images.ts';
 import {createFencePreview,type FencePreview} from './decoration-fence-preview.ts';
-import {fertilizerDuration,seedGrowthLabel,CROP_TIME_NOTICE,cropTimingText,purchaseQuantity} from './ui-presentation.ts';
+import {fertilizerDuration,seedGrowthLabel,CROP_TIME_NOTICE,cropTimingText,purchaseQuantity,formatNumber} from './ui-presentation.ts';
 import {PROTECTED_ICON,notificationCount,renderNotifications} from './notifications.ts';
 import {renderAwayReport,startAwayLeaves} from './away-report.ts';
 import {GAME_AVATARS,googleAvatar,avatarSource,avatarImport,type AvatarChoice} from './avatar.ts';
-import {musicArtPath,seedArtPath,ownedSeeds,seedSelection,periodAt,sceneTransform,worldToScreen,tileCenter,animalPath,animalSoundPath,animalStatusText,animalActionLabel,animalClickCommand,friendFeedOptions,animalSaleOffer,animalOwnedSale,gameShortcut,shortcutPanelState,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropGroups,soundForAction,actionRewardModel,cropRemainingAfter,cropNominalRemainingAfter} from './presentation.ts';
+import {feedPurchaseCommand,musicArtPath,seedArtPath,ownedSeeds,seedSelection,periodAt,sceneTransform,worldToScreen,tileCenter,animalPath,animalSoundPath,animalStatusText,animalActionLabel,animalClickCommand,friendFeedOptions,animalSaleOffer,animalOwnedSale,gameShortcut,shortcutPanelState,toolbarTrayToggle,tileCommand,visitCleanAvailable,cropGroups,soundForAction,actionRewardModel,cropRemainingAfter,cropNominalRemainingAfter} from './presentation.ts';
 
 let eventsTimer:number|undefined,eventsBoundary='',eventsRoot:HTMLElement|undefined;
 let socialTimer:number|undefined,socialSyncedOwner='',socialInFlightAction:Parameters<typeof socialCooldown>[0]|undefined;
@@ -115,7 +115,7 @@ function actionIcon(action:string,itemId?:string){
 function notifyAction(message:string,action:string,itemId:string|undefined,reward:ReturnType<typeof actionRewardModel>){
  const notice=element('notice');notice.replaceChildren();const icon=actionIcon(action,itemId);if(icon){const image=document.createElement('img');image.src=`/assets/${icon}`;image.alt='';notice.append(image);}
  const text=document.createElement('span');text.textContent=message;notice.append(text);const gains=document.createElement('div');gains.className='notice-rewards';
- for(const [amount,label,asset]of [[reward.xp,'XP','classic/icons/xp.png'],[reward.coins,'ouro','classic/icons/moeda-comum.png'],[reward.greens,'verdes','classic/icons/moeda-verde.png']] as [number,string,string][]){if(amount<=0)continue;const item=document.createElement('span');const image=document.createElement('img');image.src=`/assets/${asset}`;image.alt='';item.append(image,document.createTextNode(`+${amount} ${label}`));gains.append(item);}
+ for(const [amount,label,asset]of [[reward.xp,'XP','classic/icons/xp.png'],[reward.coins,'ouro','classic/icons/moeda-comum.png'],[reward.greens,'verdes','classic/icons/moeda-verde.png']] as [number,string,string][]){if(amount<=0)continue;const item=document.createElement('span');const image=document.createElement('img');image.src=`/assets/${asset}`;image.alt='';item.append(image,document.createTextNode(`+${formatNumber(amount)} ${label}`));gains.append(item);}
  if(gains.childElementCount)notice.append(gains);notice.classList.remove('level-notice');notice.classList.add('reward-notice');
  if(reward.leveledUp){notice.replaceChildren();const title=document.createElement('strong');title.textContent=`Nível ${reward.level}!`;const unlocked=catalog.crops.filter(crop=>crop.requiredLevel===reward.level).map(crop=>crop.name);const sub=document.createElement('span');sub.textContent=unlocked.length?`${unlocked.join(', ')} liberado(s) na Loja`:'Continue colhendo para liberar mais culturas';notice.append(title,sub);notice.classList.add('level-notice');}
  layoutHud();clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>{notice.replaceChildren();notice.classList.remove('level-notice','reward-notice');layoutHud();},reward.leveledUp?2600:3200);
@@ -156,7 +156,7 @@ function showBite(reply:Reply,actionName?:string){
  shownBites.add(key);dialog('Cuidado com o cachorro!');modal.classList.add('bite-dialog');
  content.append(image('classic/animals/cachorro/cachorro.png','bite-dog'));
  const message=paragraph('Você acabou de ser mordido por um cachorro porque estava tentando roubar algo! Você acaba de perder '+depositNumber.format(Number(reply.theftOutcome.goldDebited))+' moedas de ouro tentando fugir.');message.id='bite-message';modal.setAttribute('aria-describedby',message.id);
- paragraph('Seu saldo: '+(own?.coins??'0')+' ouro.').className='bite-balance';
+ paragraph('Seu saldo: '+formatNumber(own?.coins)+' ouro.').className='bite-balance';
  modalFooter.hidden=false;button('OK',()=>{modal.close();showUpdateNotes();},modalFooter).focus({preventScroll:true});return true;
 }
 let pendingUpdateNotes: NonNullable<Farm['updateNotes']>[] = [], notesOwner = '';
@@ -595,7 +595,7 @@ function confirmPlot(tile:Tile){
  dialog('Comprar terra');const generation=dialogGeneration,session=sessionGeneration;
  const currency=tile.currency==='GREEN'?'verdes':'ouro',balance=tile.currency==='GREEN'?own.greenCoins:own.coins;
  paragraph(`Terra ${tile.column+1}, ${tile.row+1} · Nível necessário: ${tile.requiredLevel??'—'}`);
- paragraph(`Preço: ${tile.price??'—'} ${currency} · Saldo: ${balance??'0'} ${currency}`);
+ paragraph(`Preço: ${tile.price===undefined?'—':formatNumber(tile.price)} ${currency} · Saldo: ${formatNumber(balance)} ${currency}`);
  if(!tile.purchasable)paragraph('Esta terra ainda não está disponível. Compre a próxima terra na ordem de expansão.');
  button('Cancelar',()=>modal.close());let submitted=false;
  const confirm=button('Confirmar compra',async()=>{if(submitted||busy||!modal.open||generation!==dialogGeneration||session!==sessionGeneration)return;submitted=true;confirm.disabled=true;modal.close();await action({action:'BUY_PLOT',column:tile.column,row:tile.row});});
@@ -762,9 +762,9 @@ function feedIcon(id:FeedId,size:'small'|'large'){
 }
 async function buyFeed(id:FeedId,quantity:number){
  const before=own?.feed?.[id]??0;
- for(let i=0;i<quantity;i++){const current=own?.feed?.[id]??before;await action({action:'BUY_FEED',itemId:id});if((own?.feed?.[id]??current)<=current)break;}
- const purchased=(own?.feed?.[id]??before)-before;if(purchased<=0)return;
- const meta=feedDetails.find(item=>item.id===id)!;notify(`+${purchased} ${meta.name}`);content.querySelector(`[data-feed-stock="${id}"]`)?.classList.add('feed-stock-pulse');
+ const farm=own?.owner;
+ await action(feedPurchaseCommand(id,quantity));
+ if(own?.owner===farm&&(own?.feed?.[id]??0)>before)content.querySelector(`[data-feed-stock="${id}"]`)?.classList.add('feed-stock-pulse');
 }
 const EMPTY_SEED_BAG='Você não tem sementes. Compre na Loja ou resgate recompensas.';
 type ShopCategory='crops'|'animals'|'vip';
@@ -791,12 +791,15 @@ function shop(category:ShopCategory='crops',focusKey?:string){
  }
  if(category==='animals'){
   const feedMarket=document.createElement('section');feedMarket.className='animal-feed-market';feedMarket.append(text('h3','Rações'));
-  for(const meta of feedDetails){let quantity=1;const price=catalog.feedPrices[meta.id],unitPrice=Number(price??0),hasEligibleAnimal=(own?.animals??[]).some(animal=>{const kind=catalog.animals.find(item=>item.id===animal.id)?.kind;return kind==='PROTECTOR'||(meta.id==='producer'?kind==='PRODUCER':kind==='GROWING');});
+  for(const meta of feedDetails){const key=`BUY_FEED:${meta.id}`,name=meta.name.toLocaleLowerCase('pt-BR'),price=catalog.feedPrices[meta.id],unitPrice=Number(price??0),hasEligibleAnimal=(own?.animals??[]).some(animal=>{const kind=catalog.animals.find(item=>item.id===animal.id)?.kind;return kind==='PROTECTOR'||(meta.id==='producer'?kind==='PRODUCER':kind==='GROWING');});
    const option=document.createElement('article');option.className=`animal-feed-option feed-${meta.accent}`;const main=document.createElement('div');main.className='animal-feed-main';main.append(feedIcon(meta.id,'large'));const description=document.createElement('div');description.className='animal-feed-description';description.append(text('strong',meta.name),text('span',meta.description));main.append(description);const stock=text('span',`×${own?.feed?.[meta.id]??0}`,'deposit-quantity animal-feed-stock');stock.dataset.feedStock=meta.id;stock.setAttribute('role','status');stock.setAttribute('aria-live','polite');stock.setAttribute('aria-label',`${own?.feed?.[meta.id]??0} unidades de ${meta.name.toLocaleLowerCase('pt-BR')}`);main.append(stock);option.append(main);
-   const controls=document.createElement('div');controls.className='animal-feed-controls';const selector=document.createElement('div');selector.className='animal-feed-quantity';selector.setAttribute('role','group');selector.setAttribute('aria-label',`Quantidade de ${meta.name.toLocaleLowerCase('pt-BR')}`);const count=document.createElement('output');count.className='animal-feed-quantity-value';count.value='1';count.setAttribute('aria-live','polite');const minus=button('−',()=>{quantity=Math.max(1,quantity-1);update();},selector,'feed-minus');minus.className='animal-feed-stepper';minus.setAttribute('aria-label',`Diminuir quantidade de ${meta.name.toLocaleLowerCase('pt-BR')}`);selector.append(minus,count);const plus=button('+',()=>{quantity=Math.min(99,quantity+1);update();},selector,'feed-plus');plus.className='animal-feed-stepper';plus.setAttribute('aria-label',`Aumentar quantidade de ${meta.name.toLocaleLowerCase('pt-BR')}`);controls.append(selector);
-   const buy=button('',()=>void buyFeed(meta.id,quantity),controls,`buy-feed:${meta.id}`);buy.className='animal-feed-buy';buy.setAttribute('aria-label',`Comprar ${quantity} ${meta.name.toLocaleLowerCase('pt-BR')} por ${depositNumber.format(unitPrice*quantity)} ouro`);const coin=document.createElement('img');coin.src='/assets/classic/icons/moeda-comum.png';coin.alt='';coin.setAttribute('aria-hidden','true');
-   function update(){const total=unitPrice*quantity,hasGold=unitPrice>0&&Number(own?.coins??0)>=total;count.value=String(quantity);minus.disabled=quantity<=1;plus.disabled=quantity>=99;buy.disabled=!hasEligibleAnimal||!hasGold;buy.replaceChildren();if(!hasEligibleAnimal)buy.append(document.createTextNode('Requer animal compatível'));else if(!hasGold)buy.append(document.createTextNode('Ouro insuficiente'));else buy.append(document.createTextNode(`Comprar · ${depositNumber.format(total)} `),coin);buy.setAttribute('aria-label',!hasEligibleAnimal?`Comprar ${meta.name.toLocaleLowerCase('pt-BR')}: requer animal compatível`:!hasGold?'Ouro insuficiente':`Comprar ${quantity} ${meta.name.toLocaleLowerCase('pt-BR')} por ${depositNumber.format(total)} ouro`);}
-   update();option.append(controls);feedMarket.append(option);
+   const controls=document.createElement('div');controls.className='animal-feed-controls';const stepper=quantityStepper(name,key,shopQuantities.get(key)??1,quantity=>{shopQuantities.set(key,quantity);update(quantity);});stepper.selector.classList.add('animal-feed-quantity');controls.append(stepper.selector);
+   const buy=button('',()=>void buyFeed(meta.id,shopQuantities.get(key)??1),controls,`buy-feed:${meta.id}`);buy.className='animal-feed-buy';const coin=document.createElement('img');coin.src='/assets/classic/icons/moeda-comum.png';coin.alt='';coin.setAttribute('aria-hidden','true');const priceLabel=document.createTextNode('');buy.append(priceLabel,coin);
+   function update(quantity:number){const total=depositNumber.format(unitPrice*quantity),hasGold=unitPrice>0&&Number(own?.coins??0)>=unitPrice*quantity;buy.disabled=!hasEligibleAnimal||!hasGold;
+    const label=!hasEligibleAnimal?'Requer animal compatível':!hasGold?'Ouro insuficiente':'Comprar';
+    priceLabel.textContent=`${label} · ${total} `;
+    buy.setAttribute('aria-label',`${label==='Comprar'?label:label+' para comprar'} ${quantity} ${quantity===1?'unidade':'unidades'} de ${name} por ${total} ouro`);}
+   stepper.set(shopQuantities.get(key)??1);option.append(controls);feedMarket.append(option);
   }
   scroll.append(feedMarket);
   const cards=document.createElement('div');cards.className='market-cards';scroll.append(cards);
@@ -813,7 +816,7 @@ function shop(category:ShopCategory='crops',focusKey?:string){
   for(const benefit of ['Acesso às culturas VIP','Preços VIP de venda','Acumule tempo VIP ao renovar antes de expirar'])benefits.append(text('li',benefit));
   const actions=document.createElement('div');actions.className='vip-offer-actions';
   const status=paragraph(own?.vipActive?`VIP ativo até ${new Date(own.vipExpiresAt!).toLocaleString('pt-BR')}`:'VIP inativo',actions);status.className='vip-status';
-  const buy=button(`Comprar cartão VIP · ${catalog.vip.greenPrice} verdes`,()=>confirmVipPurchase('Cartão VIP',catalog.vip.greenPrice,30,{action:'BUY_VIP'}),actions);buy.className='vip-buy';buy.setAttribute('aria-label',`Comprar cartão VIP por ${catalog.vip.greenPrice} verdes`);
+  const buy=button(`Comprar cartão VIP · ${formatNumber(catalog.vip.greenPrice)} verdes`,()=>confirmVipPurchase('Cartão VIP',catalog.vip.greenPrice,30,{action:'BUY_VIP'}),actions);buy.className='vip-buy';buy.setAttribute('aria-label',`Comprar cartão VIP por ${formatNumber(catalog.vip.greenPrice)} verdes`);
   const coin=image('classic/icons/moeda-verde.png');coin.alt='';coin.setAttribute('aria-hidden','true');buy.append(coin);
   details.append(heading,intro,benefits,actions);offer.append(cardArt,details);scroll.append(offer);
   const servicesBlock=document.createElement('section');servicesBlock.className='vip-services-block';
@@ -832,14 +835,14 @@ function shop(category:ShopCategory='crops',focusKey?:string){
    const labels={ACTIVE:'Ativo',SUSPENDED:'Suspenso: exige VIP ativo',EXPIRED:'Expirado',NOT_PURCHASED:'Não comprado'};
    const purchase=document.createElement('div');purchase.className='vip-service-purchase';
    const meta=document.createElement('div');meta.className='vip-service-meta';meta.append(text('span',`${service.durationDays} dias`,'vip-service-duration'));
-   const price=text('span',`${service.greenPrice} verdes`,'vip-service-price'),greenCoin=image('classic/icons/moeda-verde.png');greenCoin.alt='';greenCoin.setAttribute('aria-hidden','true');price.prepend(greenCoin);meta.append(price);purchase.append(meta);
+   const price=text('span',`${formatNumber(service.greenPrice)} verdes`,'vip-service-price'),greenCoin=image('classic/icons/moeda-verde.png');greenCoin.alt='';greenCoin.setAttribute('aria-hidden','true');price.prepend(greenCoin);meta.append(price);purchase.append(meta);
    if(!own?.vipActive)purchase.append(text('span','Requer VIP ativo','vip-service-requirement'));
    else{
     purchase.className+=' vip-service-purchase-active';
     if(state?.status==='ACTIVE')purchase.append(text('span',state.expiresAt?`Ativo até ${new Date(state.expiresAt).toLocaleString('pt-BR')}`:'Ativo','vip-service-status'));
     else if(state?.status==='EXPIRED'||state?.status==='SUSPENDED')purchase.append(text('span',labels[state.status],'vip-service-status'));
-    const buyService=button(`Comprar · ${service.greenPrice} verdes`,()=>confirmVipPurchase(service.name,service.greenPrice,service.durationDays,{action:'BUY_AUTOMATION',itemId:service.id}),purchase);
-    buyService.className='vip-service-buy';buyService.setAttribute('aria-label',`Comprar ${serviceNames[service.id]??service.name} por ${service.greenPrice} verdes por ${service.durationDays} dias`);
+    const buyService=button(`Comprar · ${formatNumber(service.greenPrice)} verdes`,()=>confirmVipPurchase(service.name,service.greenPrice,service.durationDays,{action:'BUY_AUTOMATION',itemId:service.id}),purchase);
+    buyService.className='vip-service-buy';buyService.setAttribute('aria-label',`Comprar ${serviceNames[service.id]??service.name} por ${formatNumber(service.greenPrice)} verdes por ${service.durationDays} dias`);
     buyService.disabled=Number(own?.greenCoins??0)<service.greenPrice;
     if(buyService.disabled){buyService.title='Saldo de verdes insuficiente.';purchase.append(text('small','Saldo de verdes insuficiente','vip-service-requirement'));}
    }
@@ -862,7 +865,7 @@ function animalPopup(id:string){
   const sale=animalOwnedSale(animal);if(sale)paragraph(sale,detail);
   const label=animalActionLabel(animal.status,type.kind,animal.stage);if(label)button(label,()=>{modal.close();void action({action:'TEND_ANIMAL',itemId:id});},detail);
   const feedId=type.kind==='PRODUCER'?'producer':'growth';
-  button(`Comprar ração · ${catalog.feedPrices[feedId]} ouro`,()=>{modal.close();void action({action:'BUY_FEED',itemId:feedId});},detail);
+  button(`Comprar ração · ${formatNumber(catalog.feedPrices[feedId])} ouro`,()=>{modal.close();void action({action:'BUY_FEED',itemId:feedId});},detail);
   if(type.kind==='GROWING'&&animal.stage==='ADULT'&&label!=='Vender adulto')button('Vender adulto',()=>{modal.close();void action({action:'SELL_ANIMAL',itemId:id});},detail);
  }else if(visited&&animal.status==='HUNGRY'){
   const owner=visited.owner,options=friendFeedOptions(type.kind,animal.status,own?.feed);
@@ -1162,11 +1165,11 @@ function countdownNode(compact=false){const timer=text('span','','missions-count
 function updateMissionCountdown(){for(const timer of modal.querySelectorAll<HTMLElement>('.missions-countdown')){const value=timer.lastElementChild;if(value)value.textContent=countdownText(timer.dataset.compact!=='true');}}
 function remainingVip(expiresAt?:string){const expiry=Date.parse(expiresAt??'');if(!Number.isFinite(expiry))return '';const minutes=Math.max(0,Math.ceil((expiry-Date.now())/60_000)),days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60);return days?`${days}d ${hours}h restantes`:hours?`${hours}h restantes`:`${minutes%60}min restantes`;}
 function missionCard(category:string,titleText:string,description:string,value:number,max:number,reward?:number,kind:RewardKind='green'){const card=document.createElement('article');card.className='mission-card';const heading=document.createElement('div');heading.className='mission-heading';heading.append(text('span',category,'mission-category'),text('strong',titleText));if(reward&&reward>0)heading.append(missionReward(reward,kind));card.append(heading);const detail=text('p','','mission-description');appendKeycaps(detail,description);card.append(detail);const progressRow=document.createElement('div');progressRow.className='mission-progress-row';const progress=document.createElement('progress');progress.max=Math.max(1,max);progress.value=Math.min(value,progress.max);progress.setAttribute('role','progressbar');progress.setAttribute('aria-valuenow',String(progress.value));progress.setAttribute('aria-valuemax',String(progress.max));progress.setAttribute('aria-label',`${titleText}: ${progress.value} de ${progress.max}`);progressRow.append(progress,text('span',`${progress.value} / ${progress.max}`));card.append(progressRow);return card;}
-function completedMission(titleText:string,reward:number,kind:RewardKind='green'){const row=document.createElement('article');row.className='mission-card mission-card-completed';const title=document.createElement('strong');const check=text('span','✓','mission-check');check.setAttribute('aria-hidden','true');title.append(check,document.createTextNode(titleText));row.append(title);if(reward<=0)return row;const amount=document.createElement('span');amount.className='mission-completed-reward';amount.append(document.createTextNode(`+${reward} `),rewardIcon(kind),document.createTextNode(' recebido'));row.append(amount);return row;}
+function completedMission(titleText:string,reward:number,kind:RewardKind='green'){const row=document.createElement('article');row.className='mission-card mission-card-completed';const title=document.createElement('strong');const check=text('span','✓','mission-check');check.setAttribute('aria-hidden','true');title.append(check,document.createTextNode(titleText));row.append(title);if(reward<=0)return row;const amount=document.createElement('span');amount.className='mission-completed-reward';amount.append(document.createTextNode(`+${formatNumber(reward)} `),rewardIcon(kind),document.createTextNode(' recebido'));row.append(amount);return row;}
 type RewardKind='green'|'xp';
 // Weekly tasks pay XP, so their chip must never reuse the green-coin icon of the daily ones.
 function rewardIcon(kind:RewardKind){const icon=document.createElement('img');icon.src=kind==='xp'?'/assets/classic/icons/xp.png':'/assets/classic/icons/moeda-verde.png';icon.alt=kind==='xp'?'XP':'verdes';return icon;}
-function missionReward(value:number,kind:RewardKind='green'){const reward=document.createElement('span');reward.className=`mission-reward mission-reward-${kind}`;reward.append(document.createTextNode(`+${value} `),rewardIcon(kind));return reward;}
+function missionReward(value:number,kind:RewardKind='green'){const reward=document.createElement('span');reward.className=`mission-reward mission-reward-${kind}`;reward.append(document.createTextNode(`+${formatNumber(value)} `),rewardIcon(kind));return reward;}
 function appendKeycaps(parent:HTMLElement,value:string){for(const part of value.split(/\((\d)\)/g)){if(/^\d$/.test(part)){const key=document.createElement('kbd');key.textContent=part;parent.append(key);}else parent.append(document.createTextNode(part));}}
 function invitationForm(parent:HTMLElement){
  const input=document.createElement('input');input.placeholder='Cole o código de convite';input.setAttribute('aria-label','Código de convite');input.value=sessionStorage.getItem('colheita:invitation')??'';parent.append(input);
