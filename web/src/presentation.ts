@@ -696,6 +696,15 @@ export function animalClickCommand(
 }
 
 // Presentation coordinates only; ownership, stages and eligibility come from the API.
+const growthWidths: Record<string, Record<string, number>> = {
+  porco: { BABY: 65, YOUNG: 82, ADULT: 105 },
+  burro: { BABY: 70, YOUNG: 90, ADULT: 115 },
+};
+
+export function animalRenderWidth(id: string, stage: string): number {
+  return growthWidths[id]?.[stage] ?? animalLayout[id]?.[2] ?? 0;
+}
+
 export const animalLayout: Record<string, [number, number, number]> = {
   galinha: [1170, 425, 62],
   pato: [1350, 350, 48],

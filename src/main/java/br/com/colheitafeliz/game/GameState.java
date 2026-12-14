@@ -617,15 +617,22 @@ public final class GameState {
 
     public ActionResult buyFeed(AnimalType type) { return buyFeed(animalType(type.id()).feedId()); }
 
-    public ActionResult buyFeed(String feedId) {
+    public ActionResult buyFeed(String feedId) { return buyFeed(feedId, 1); }
+
+    public ActionResult buyFeed(String feedId, int quantity) {
+        if (quantity < 1 || quantity > MAX_PURCHASE_QUANTITY)
+            return report(ActionResult.fail("Escolha de 1 a " + MAX_PURCHASE_QUANTITY + " unidades."));
         int price = switch (feedId) { case "growth" -> 80; case "producer" -> 120;
             default -> throw new IllegalArgumentException("Unknown feed: " + feedId); };
         if (!hasAnimalForFeed(feedId)) return report(ActionResult.fail("Você precisa ter um animal que use essa ração."));
-        if (wallet.coins().compareTo(BigDecimal.valueOf(price)) < 0) return report(ActionResult.fail("Moedas insuficientes."));
-        if (inventory.feed(feedId) == Integer.MAX_VALUE) return report(ActionResult.fail("Estoque de ração cheio."));
-        wallet.debit(price);
-        inventory.addFeed(feedId, 1);
-        return report(ActionResult.ok("+1 ração " + (feedId.equals("growth") ? "de crescimento" : "de produtor") + " | -" + price + " ouro " + recordDailyMission("purchase", 1)));
+        BigDecimal total = BigDecimal.valueOf((long) price * quantity);
+        if (quantity > Integer.MAX_VALUE - inventory.feed(feedId)) return report(ActionResult.fail("Estoque de ração cheio."));
+        if (wallet.coins().compareTo(total) < 0) return report(ActionResult.fail("Moedas insuficientes."));
+        wallet.debit(Currency.GOLD, total);
+        inventory.addFeed(feedId, quantity);
+        String name = quantity == 1 ? "ração" : "rações";
+        return report(ActionResult.ok("+" + quantity + " " + name + (feedId.equals("growth") ? " de crescimento" : " de produtor")
+                + " | -" + total + " ouro " + recordDailyMission("purchase", quantity)));
     }
 
     public boolean hasAnimalForFeed(String feedId) {

@@ -2,6 +2,12 @@
 
 O desktop continua disponível. O servidor online cria fazendas novas e não importa saves locais. O piloto admite 20 participantes ativos no total, incluindo o dono, por convite aceito. O limite é definido no backend e exige publicar a API atualizada para mudar em produção; enviar apenas o link comum da página não autoriza uma conta nova. O cliente TypeScript/Canvas usa a mesma economia Java no servidor.
 
+## Publicar a compra de rações em lote
+
+Publique primeiro o backend com suporte a `quantity` em `BUY_FEED`.
+Depois publique o frontend. Clientes antigos que omitem `quantity`
+continuam comprando uma unidade por comando.
+
 ## Testar o servidor
 
 ### Ambiente local em um comando

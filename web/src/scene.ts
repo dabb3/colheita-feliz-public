@@ -12,6 +12,7 @@ import {
   animalWalkingFrame,
   widthForMatchingHeight,
   animalLayout,
+  animalRenderWidth,
   peacockGeometry,
   animalShadowRect,
   spriteDrawRect,
@@ -259,14 +260,36 @@ export class Scene {
     const sleep = periodAt(new Date()) === "night";
     const contains = (rect: ReturnType<typeof spriteDrawRect>) =>
       point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
-    const hit = this.farm?.animals.find(({ id }) => {
+    const growthTargets: {id: string; rect: ReturnType<typeof spriteDrawRect>}[] = [];
+    const hit = this.farm?.animals.find(({ id, stage }) => {
       if (id === "pavao") return this.lastPeacock && contains(this.lastPeacock.bounds);
+      if (id === "porco" || id === "burro") {
+        const pose = this.growthPose(id, stage, seconds, sleep);
+        if (!pose) return false;
+        const {sprite, x, bottom, width, flip} = pose;
+        const rect = spriteDrawRect(x, bottom, width, sprite.x, sprite.y, sprite.w, sprite.h,
+          sprite.footBottom, flip ? 1 - sprite.footCenterX : sprite.footCenterX);
+        growthTargets.push({id, rect});
+        return contains(rect);
+      }
       const [x, y, width] = animalLayout[id] ?? [0, 0, 0];
       const motion = animalMotion(id, seconds, sleep);
       const bottom = 900 - y + motion.dy;
       return Math.abs(point.x - x - motion.dx) < width / 2 && point.y < bottom && point.y > bottom - width;
     })?.id;
     if (hit) return hit;
+    if (pointerType === "touch" && growthTargets.length > 0) {
+      const viewport = this.canvas.getBoundingClientRect();
+      const scale = sceneTransform(viewport.width, viewport.height).scaleX;
+      if (scale > 0) {
+        for (const {id, rect} of growthTargets) {
+          const padX = Math.min(48, Math.max(0, (44 / scale - rect.width) / 2));
+          const padY = Math.min(48, Math.max(0, (44 / scale - rect.height) / 2));
+          if (contains({x: rect.x - padX, y: rect.y - padY,
+            width: rect.width + 2 * padX, height: rect.height + 2 * padY})) return id;
+        }
+      }
+    }
     if (!this.lastPeacock || !this.farm?.animals.some(({id}) => id === "pavao")) return;
     const rect = this.lastPeacock.bounds, viewport = this.canvas.getBoundingClientRect();
     const scale = sceneTransform(viewport.width, viewport.height).scaleX;
@@ -515,6 +538,24 @@ export class Scene {
     this.shadow(sprite, x, bottom, width);
     this.drawSprite(sprite, x, bottom, width, flip, glow);
   }
+  private growthPose(id: string, stage: string, seconds: number, sleep: boolean) {
+    const [x, y] = animalLayout[id];
+    const motion = animalMotion(id, seconds, sleep);
+    const walking = animalWalkingFrame(id, motion.walking, seconds);
+    const standing = this.sprite(animalPath(id, stage, false, false, false), true);
+    const animated = this.sprite(animalPath(id, stage, sleep, walking, false), true);
+    const sprite = animated ?? standing;
+    if (!sprite) return;
+    const width = animalRenderWidth(id, stage);
+    // Walking crops vary in aspect ratio. Sleeping poses are naturally shorter.
+    return {
+      sprite, x: x + motion.dx, bottom: 900 - y + motion.dy,
+      width: walking && standing
+        ? widthForMatchingHeight(width, sprite.w, sprite.h, standing.w, standing.h)
+        : width,
+      flip: animalFlip(id, motion.facingRight),
+    };
+  }
   private drawAnimal(
     animal: Farm["animals"][number],
     seconds: number,
@@ -522,6 +563,15 @@ export class Scene {
   ) {
     const layout = animalLayout[animal.id];
     if (!layout) return;
+    if (animal.id === "porco" || animal.id === "burro") {
+      const pose = this.growthPose(animal.id, animal.stage, seconds, sleep);
+      if (pose) {
+        const {sprite, x, bottom, width, flip} = pose;
+        this.shadow(sprite, x, bottom, width);
+        this.drawSprite(sprite, x, bottom, width, flip, hungerGlow(animal.status, seconds, reducedMotion()));
+      }
+      return;
+    }
     const [x, y, width] = layout,
       motion = animalMotion(animal.id, seconds, sleep),
       walkingFrame = animalWalkingFrame(animal.id, motion.walking, seconds),

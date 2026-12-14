@@ -330,9 +330,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[r
 .animal-feed-quantity{display:flex;align-items:center;gap:8px;padding:4px;border:1px solid #ded6ba;border-radius:8px;background:rgba(255,252,238,.95)}
 .animal-feed-stepper{display:grid;width:36px;height:36px;place-items:center;padding:0;background:#fff8df;font-size:20px;line-height:1}
 .animal-feed-stepper:disabled{opacity:.45;filter:none}
-.animal-feed-quantity-value{min-width:20px;text-align:center;font-weight:750;font-variant-numeric:tabular-nums}
-.animal-feed-buy{display:flex;flex:1;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:nowrap}
-.animal-feed-buy img{width:20px;height:20px;object-fit:contain}
+.animal-feed-quantity.market-quantity{width:auto;margin-top:0;gap:8px}
+.animal-feed-quantity .market-quantity-value{width:2.5em}
+.animal-feed-quantity.market-quantity .animal-feed-stepper{width:36px;height:36px}
+.animal-feed-buy{display:flex;flex:1;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:normal}
+.animal-feed-buy img{flex:none;width:20px;height:20px;object-fit:contain}
 .animal-feed-buy:disabled{filter:none;opacity:.65}
 .market-quantity{display:flex;width:100%;align-items:center;justify-content:center;gap:4px;margin-top:auto}
 .market-quantity .animal-feed-stepper{flex:none;width:28px;height:28px;padding:0;font-size:17px}
@@ -344,7 +346,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[r
 .market-fertilizers{margin-top:18px;padding-top:12px;border-top:1px solid #d8ddc9}
 #modal-content .market-section-title{margin:0 0 8px;color:#57471f;font:700 17px Georgia,serif}
 @keyframes feed-stock-pulse{50%{transform:scale(1.16);box-shadow:0 0 0 3px #e4d18c}}
-@media(max-width:600px){#modal.shop-dialog #modal-content{padding:16px}.animal-feed-market{grid-template-columns:1fr}.animal-feed-market>h3{grid-column:auto}.animal-feed-main{grid-template-columns:56px minmax(0,1fr) auto;gap:8px}.animal-feed-controls{align-items:stretch}.animal-feed-quantity{gap:4px}.animal-feed-stepper{width:32px;height:36px}.animal-feed-buy{white-space:normal}}
+@media(max-width:600px){#modal.shop-dialog #modal-content{padding:16px}.animal-feed-market{grid-template-columns:1fr}.animal-feed-market>h3{grid-column:auto}.animal-feed-main{grid-template-columns:56px minmax(0,1fr) auto;gap:8px}.animal-feed-controls{align-items:stretch}.animal-feed-quantity.market-quantity{gap:4px}.animal-feed-quantity.market-quantity .animal-feed-stepper{width:32px}}
 @media(prefers-reduced-motion:reduce){.crop-growth-fill{transition:none}.crop-growth-track.is-ready .crop-growth-fill{animation:none}}
 @media(prefers-reduced-motion:reduce){.animal-feed-stock.feed-stock-pulse{animation:none}}
 

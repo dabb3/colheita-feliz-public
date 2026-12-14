@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {peacockGeometry} from '../src/presentation.ts';
+import {animalLayout, animalRenderWidth, peacockGeometry} from '../src/presentation.ts';
 
 test('peacock uses anatomical height and foot anchors, never tail width',()=>{
  const closed=peacockGeometry(false,false),open=peacockGeometry(true,false);
@@ -297,4 +297,13 @@ test('pest motion stays deterministic and within soil bounds across complete cyc
   assert.ok(Math.abs(worm.dx)<=3&&Math.abs(worm.dy)<=1&&Math.abs(worm.angle)<=4*Math.PI/180);
   assert.deepEqual(pestSpriteMotion('worm',time,seed,index),worm);
  }
+});
+
+test('only pigs and donkeys have stage-specific display widths', () => {
+  const stages = ['BABY', 'YOUNG', 'ADULT'];
+  for (const [id, widths] of Object.entries({porco: [65, 82, 105], burro: [70, 90, 115]}))
+    assert.deepEqual(stages.map(stage => animalRenderWidth(id, stage)), widths);
+  for (const [id, [, , width]] of Object.entries(animalLayout))
+    if (id !== 'porco' && id !== 'burro')
+      for (const stage of stages) assert.equal(animalRenderWidth(id, stage), width);
 });

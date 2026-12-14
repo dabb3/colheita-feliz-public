@@ -126,6 +126,27 @@ class OnlineGameIntegrationTest {
         assertEquals(backend, next);
     }
 
+    @Test void feedBatchPersistsGoldAndStockAndReplaysWithoutChargingAgain() {
+        service.farm(alice);
+        prepare(alice, null, false, false);
+        var initial = service.farm(alice);
+        var animal = new Command(requestId(), initial.get("revision").getAsString(), "BUY_ANIMAL", "galinha", "GOLD", null, null, null);
+        var bought = service.command(alice, animal);
+        assertTrue(bought.getAsJsonObject("result").get("success").getAsBoolean(), bought.toString());
+        var farm = bought.getAsJsonObject("farm");
+        var batch = new Command(requestId(), farm.get("revision").getAsString(), "BUY_FEED", "producer", null, null, null, null, null, null, 99);
+        var reply = service.command(alice, batch);
+        assertTrue(reply.getAsJsonObject("result").get("success").getAsBoolean(), reply.toString());
+        store.close();
+        store = new JdbcOnlineStore(System.getenv("TEST_DATABASE_URL"), "postgres", "", testSchema);
+        service = new OnlineGameService(store, clock, bound -> 99, 5);
+        assertEquals(reply, service.command(alice, batch));
+        var reloaded = service.farm(alice);
+        assertEquals(99, reloaded.getAsJsonObject("feed").get("producer").getAsInt());
+        assertEquals(0, farm.get("coins").getAsBigDecimal().subtract(new BigDecimal("11880"))
+                .compareTo(reloaded.get("coins").getAsBigDecimal()));
+    }
+
     @Test void batchSeedPurchaseIsAtomicIdempotentAndBoundToItsQuantity() {
         grantGold(alice, new java.math.BigDecimal("2500"));
         var farm = service.farm(alice);

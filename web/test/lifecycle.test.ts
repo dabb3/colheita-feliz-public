@@ -1683,3 +1683,35 @@ test('an older refresh projection cannot replace a newer action reply at equal r
  const refresh=h.refresh();h.receive({farm:newer});response.resolve(older);await refresh;
  assert.equal(h.get().own,newer);
 });
+
+test('feed quantity survives the server refresh and a batch of 99 sends one command',async()=>{
+ const {h,elements}=app(),sent=[];
+ const own={...farm('alice'),coins:'7920',feed:{growth:0,producer:0},animals:[{id:'cachorro-robo',stage:'ADULT',status:'PRODUCING'}]};
+ const catalog={crops:[],fertilizers:[],feedPrices:{growth:80,producer:120},animals:[
+  {id:'cachorro-robo',name:'Cachorro',kind:'PROTECTOR',prices:{GOLD:1},requiredLevel:1,productName:'Proteção'}
+ ]};
+ h.set({own,catalog,api:{pending:null,prepareRequestId:async()=>{},mutate:async(path,fields)=>{
+  sent.push({path,fields});
+  return {result:{success:true,message:'Compra concluída'},farm:{...own,revision:'2',coins:'0',feed:{growth:99,producer:0}}};
+ }}});
+ h.shop('animals');
+ const content=elements.get('modal-content'),find=label=>descendants(content).find(node=>node.getAttribute('aria-label')===label);
+ const field=()=>find('Quantidade de ração de crescimento, de 1 a 99');
+ assert.equal(field().inputMode,'numeric');
+ find('Aumentar quantidade de ração de produção').onclick();
+ field().value='105';field().oninput();field().onblur();
+ assert.equal(field().value,'99');
+ assert.equal(find('Quantidade de ração de produção, de 1 a 99').value,'2');
+ find('Comprar 99 unidades de ração de crescimento por 7.920 ouro').onclick();
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].path,'/v1/me/actions');
+ assert.equal(sent[0].fields.action,'BUY_FEED');
+ assert.equal(sent[0].fields.itemId,'growth');
+ assert.equal(sent[0].fields.quantity,99);
+ assert.equal(sent[0].fields.expectedRevision,own.revision);
+ assert.equal(field().value,'99');
+ assert.equal(find('Quantidade de ração de produção, de 1 a 99').value,'2');
+ assert.match(text(content),/×99/);
+ assert.equal(find('Ouro insuficiente para comprar 99 unidades de ração de crescimento por 7.920 ouro').disabled,true);
+});

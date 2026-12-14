@@ -762,9 +762,9 @@ function feedIcon(id:FeedId,size:'small'|'large'){
 }
 async function buyFeed(id:FeedId,quantity:number){
  const before=own?.feed?.[id]??0;
- for(let i=0;i<quantity;i++){const current=own?.feed?.[id]??before;await action({action:'BUY_FEED',itemId:id});if((own?.feed?.[id]??current)<=current)break;}
- const purchased=(own?.feed?.[id]??before)-before;if(purchased<=0)return;
- const meta=feedDetails.find(item=>item.id===id)!;notify(`+${purchased} ${meta.name}`);content.querySelector(`[data-feed-stock="${id}"]`)?.classList.add('feed-stock-pulse');
+ const farm=own?.owner;
+ await action({action:'BUY_FEED',itemId:id,quantity});
+ if(own?.owner===farm&&(own?.feed?.[id]??0)>before)content.querySelector(`[data-feed-stock="${id}"]`)?.classList.add('feed-stock-pulse');
 }
 const EMPTY_SEED_BAG='Você não tem sementes. Compre na Loja ou resgate recompensas.';
 type ShopCategory='crops'|'animals'|'vip';
@@ -791,12 +791,15 @@ function shop(category:ShopCategory='crops',focusKey?:string){
  }
  if(category==='animals'){
   const feedMarket=document.createElement('section');feedMarket.className='animal-feed-market';feedMarket.append(text('h3','Rações'));
-  for(const meta of feedDetails){let quantity=1;const price=catalog.feedPrices[meta.id],unitPrice=Number(price??0),hasEligibleAnimal=(own?.animals??[]).some(animal=>{const kind=catalog.animals.find(item=>item.id===animal.id)?.kind;return kind==='PROTECTOR'||(meta.id==='producer'?kind==='PRODUCER':kind==='GROWING');});
+  for(const meta of feedDetails){const key=`BUY_FEED:${meta.id}`,name=meta.name.toLocaleLowerCase('pt-BR'),price=catalog.feedPrices[meta.id],unitPrice=Number(price??0),hasEligibleAnimal=(own?.animals??[]).some(animal=>{const kind=catalog.animals.find(item=>item.id===animal.id)?.kind;return kind==='PROTECTOR'||(meta.id==='producer'?kind==='PRODUCER':kind==='GROWING');});
    const option=document.createElement('article');option.className=`animal-feed-option feed-${meta.accent}`;const main=document.createElement('div');main.className='animal-feed-main';main.append(feedIcon(meta.id,'large'));const description=document.createElement('div');description.className='animal-feed-description';description.append(text('strong',meta.name),text('span',meta.description));main.append(description);const stock=text('span',`×${own?.feed?.[meta.id]??0}`,'deposit-quantity animal-feed-stock');stock.dataset.feedStock=meta.id;stock.setAttribute('role','status');stock.setAttribute('aria-live','polite');stock.setAttribute('aria-label',`${own?.feed?.[meta.id]??0} unidades de ${meta.name.toLocaleLowerCase('pt-BR')}`);main.append(stock);option.append(main);
-   const controls=document.createElement('div');controls.className='animal-feed-controls';const selector=document.createElement('div');selector.className='animal-feed-quantity';selector.setAttribute('role','group');selector.setAttribute('aria-label',`Quantidade de ${meta.name.toLocaleLowerCase('pt-BR')}`);const count=document.createElement('output');count.className='animal-feed-quantity-value';count.value='1';count.setAttribute('aria-live','polite');const minus=button('−',()=>{quantity=Math.max(1,quantity-1);update();},selector,'feed-minus');minus.className='animal-feed-stepper';minus.setAttribute('aria-label',`Diminuir quantidade de ${meta.name.toLocaleLowerCase('pt-BR')}`);selector.append(minus,count);const plus=button('+',()=>{quantity=Math.min(99,quantity+1);update();},selector,'feed-plus');plus.className='animal-feed-stepper';plus.setAttribute('aria-label',`Aumentar quantidade de ${meta.name.toLocaleLowerCase('pt-BR')}`);controls.append(selector);
-   const buy=button('',()=>void buyFeed(meta.id,quantity),controls,`buy-feed:${meta.id}`);buy.className='animal-feed-buy';buy.setAttribute('aria-label',`Comprar ${quantity} ${meta.name.toLocaleLowerCase('pt-BR')} por ${depositNumber.format(unitPrice*quantity)} ouro`);const coin=document.createElement('img');coin.src='/assets/classic/icons/moeda-comum.png';coin.alt='';coin.setAttribute('aria-hidden','true');
-   function update(){const total=unitPrice*quantity,hasGold=unitPrice>0&&Number(own?.coins??0)>=total;count.value=String(quantity);minus.disabled=quantity<=1;plus.disabled=quantity>=99;buy.disabled=!hasEligibleAnimal||!hasGold;buy.replaceChildren();if(!hasEligibleAnimal)buy.append(document.createTextNode('Requer animal compatível'));else if(!hasGold)buy.append(document.createTextNode('Ouro insuficiente'));else buy.append(document.createTextNode(`Comprar · ${depositNumber.format(total)} `),coin);buy.setAttribute('aria-label',!hasEligibleAnimal?`Comprar ${meta.name.toLocaleLowerCase('pt-BR')}: requer animal compatível`:!hasGold?'Ouro insuficiente':`Comprar ${quantity} ${meta.name.toLocaleLowerCase('pt-BR')} por ${depositNumber.format(total)} ouro`);}
-   update();option.append(controls);feedMarket.append(option);
+   const controls=document.createElement('div');controls.className='animal-feed-controls';const stepper=quantityStepper(name,key,shopQuantities.get(key)??1,quantity=>{shopQuantities.set(key,quantity);update(quantity);});stepper.selector.classList.add('animal-feed-quantity');controls.append(stepper.selector);
+   const buy=button('',()=>void buyFeed(meta.id,shopQuantities.get(key)??1),controls,`buy-feed:${meta.id}`);buy.className='animal-feed-buy';const coin=document.createElement('img');coin.src='/assets/classic/icons/moeda-comum.png';coin.alt='';coin.setAttribute('aria-hidden','true');const priceLabel=document.createTextNode('');buy.append(priceLabel,coin);
+   function update(quantity:number){const total=depositNumber.format(unitPrice*quantity),hasGold=unitPrice>0&&Number(own?.coins??0)>=unitPrice*quantity;buy.disabled=!hasEligibleAnimal||!hasGold;
+    const label=!hasEligibleAnimal?'Requer animal compatível':!hasGold?'Ouro insuficiente':'Comprar';
+    priceLabel.textContent=`${label} · ${total} `;
+    buy.setAttribute('aria-label',`${label==='Comprar'?label:label+' para comprar'} ${quantity} ${quantity===1?'unidade':'unidades'} de ${name} por ${total} ouro`);}
+   stepper.set(shopQuantities.get(key)??1);option.append(controls);feedMarket.append(option);
   }
   scroll.append(feedMarket);
   const cards=document.createElement('div');cards.className='market-cards';scroll.append(cards);

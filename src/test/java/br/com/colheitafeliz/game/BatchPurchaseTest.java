@@ -98,6 +98,53 @@ class BatchPurchaseTest {
         assertEquals(0, green.add(BigDecimal.ONE).compareTo(game.wallet().balance(Currency.GREEN)));
     }
 
+    @Test void feedBatchesUseUnitPricesAndDebitTheExactTotal() {
+        addProtector();
+        for (var feed : Map.of("producer", 120, "growth", 80).entrySet()) {
+            int stock = 0;
+            for (int quantity : new int[] {1, 10, 99}) {
+                setGold(BigDecimal.valueOf((long) feed.getValue() * quantity));
+                var result = game.buyFeed(feed.getKey(), quantity);
+                assertTrue(result.success(), result.message());
+                stock += quantity;
+                assertEquals(stock, game.inventory().feed(feed.getKey()));
+                assertEquals(0, game.wallet().coins().signum());
+            }
+        }
+    }
+
+    @Test void legacyFeedPurchaseAndBatchAdvanceTheSameDailyMission() {
+        addProtector();
+        setGold(BigDecimal.valueOf(1000));
+        BigDecimal green = game.wallet().balance(Currency.GREEN);
+        assertTrue(game.buyFeed("growth", 4).success());
+        assertEquals(4, game.inventory().feed("growth"));
+        assertEquals(0, green.add(BigDecimal.ONE).compareTo(game.wallet().balance(Currency.GREEN)));
+        assertTrue(game.buyFeed("growth").success());
+        assertEquals(5, game.inventory().feed("growth"));
+        assertEquals(0, green.add(BigDecimal.ONE).compareTo(game.wallet().balance(Currency.GREEN)));
+    }
+
+    @Test void invalidOrUnaffordableFeedBatchesLeaveStockAndGoldIntact() {
+        setGold(BigDecimal.valueOf(799));
+        assertFalse(game.buyFeed("growth", 1).success());
+        addProtector();
+        for (int quantity : new int[] {0, -1, 100, 10})
+            assertFalse(game.buyFeed("growth", quantity).success());
+        assertEquals(0, game.inventory().feed("growth"));
+        game.inventory().addFeed("growth", Integer.MAX_VALUE - 1);
+        assertFalse(game.buyFeed("growth", 2).success());
+        assertEquals(Integer.MAX_VALUE - 1, game.inventory().feed("growth"));
+        assertEquals(0, BigDecimal.valueOf(799).compareTo(game.wallet().coins()));
+    }
+
+    private void addProtector() {
+        var type = AnimalCatalogLoader.load().stream().filter(animal -> animal.id().equals("cachorro-robo")).findFirst().orElseThrow();
+        var price = type.prices().entrySet().iterator().next();
+        game.barn().add(br.com.colheitafeliz.domain.animal.Animal.acquire(type,
+                new ItemLot(type.id(), price.getKey(), price.getValue(), 1, false), clock.instant()));
+    }
+
     private void setGold(BigDecimal amount) {
         BigDecimal current = game.wallet().coins();
         if (current.signum() > 0) game.wallet().debit(Currency.GOLD, current);
